@@ -191,9 +191,66 @@
       }
     },
     {
-      "id": "components",
+      "id": "ws-blocked",
       "x": 0,
       "y": 8,
+      "w": 4,
+      "h": 7,
+      "config": {
+        "name": "Workspace Blocks",
+        "configType": "sql",
+        "sqlTemplate": "SELECT sum(greatest(toUInt64OrZero(LogAttributes['log_count']), 1)) AS \"Blocks\"\nFROM default.otel_logs\nWHERE ResourceAttributes['k8s.namespace.name'] = 'kubearmor' AND ResourceAttributes['k8s.container.name'] = 'kubearmor-relay-server' AND mapContains(LogAttributes, 'Operation')\n  AND LogAttributes['Action'] = 'Block' AND startsWith(LogAttributes['NamespaceName'], 'dev-ws-')\n  -- known and harmless: kubedock reads the SA namespace file at every start (flag default),\n  -- Che's machine-exec tries the SA token at every workspace start, the witness blocks on purpose\n  AND NOT (LogAttributes['ContainerName'] = 'kubedock' AND endsWith(LogAttributes['Resource'], '/namespace'))\n  AND NOT endsWith(LogAttributes['ProcessName'], '/machine-exec')\n  AND position(LogAttributes['Labels'], 'devworkspace_name=hardening-witness') = 0\n  AND $__timeFilter(Timestamp)",
+        "connection": "Local ClickHouse",
+        "source": "Logs",
+        "displayType": "number",
+        "numberFormat": {
+          "output": "number",
+          "mantissa": 0,
+          "thousandSeparated": true
+        },
+        "colorRules": [
+          {
+            "operator": "gt",
+            "value": 0,
+            "color": "chart-error"
+          }
+        ]
+      }
+    },
+    {
+      "id": "ws-block-log",
+      "x": 4,
+      "y": 8,
+      "w": 20,
+      "h": 7,
+      "config": {
+        "name": "Workspace Blocks: who and what",
+        "configType": "sql",
+        "sqlTemplate": "SELECT\n  max(Timestamp) AS \"Last\",\n  LogAttributes['NamespaceName'] AS \"Namespace\",\n  LogAttributes['PodName'] AS \"Pod\",\n  LogAttributes['ContainerName'] AS \"Container\",\n  LogAttributes['ProcessName'] AS \"Process\",\n  LogAttributes['Operation'] AS \"Operation\",\n  replaceRegexpOne(LogAttributes['Resource'], '/\\\\.\\\\.[0-9_.]+/', '/…/') AS \"Resource\",\n  sum(greatest(toUInt64OrZero(LogAttributes['log_count']), 1)) AS \"Blocks\"\nFROM default.otel_logs\nWHERE ResourceAttributes['k8s.namespace.name'] = 'kubearmor' AND ResourceAttributes['k8s.container.name'] = 'kubearmor-relay-server' AND mapContains(LogAttributes, 'Operation')\n  AND LogAttributes['Action'] = 'Block' AND startsWith(LogAttributes['NamespaceName'], 'dev-ws-')\n  -- known and harmless: kubedock reads the SA namespace file at every start (flag default),\n  -- Che's machine-exec tries the SA token at every workspace start, the witness blocks on purpose\n  AND NOT (LogAttributes['ContainerName'] = 'kubedock' AND endsWith(LogAttributes['Resource'], '/namespace'))\n  AND NOT endsWith(LogAttributes['ProcessName'], '/machine-exec')\n  AND position(LogAttributes['Labels'], 'devworkspace_name=hardening-witness') = 0\n  AND $__timeFilter(Timestamp)\nGROUP BY \"Namespace\", \"Pod\", \"Container\", \"Process\", \"Operation\", \"Resource\"\nORDER BY \"Last\" DESC\nLIMIT 100",
+        "connection": "Local ClickHouse",
+        "source": "Logs",
+        "displayType": "table",
+        "numberFormat": {
+          "output": "number",
+          "mantissa": 0,
+          "thousandSeparated": true
+        },
+        "alternateRowBackground": true,
+        "onClick": {
+          "type": "search",
+          "target": {
+            "mode": "template",
+            "template": "Logs"
+          },
+          "whereTemplate": "LogAttributes['PodName'] = '{{Pod}}' AND LogAttributes['Action'] = 'Block'",
+          "whereLanguage": "sql"
+        }
+      }
+    },
+    {
+      "id": "components",
+      "x": 0,
+      "y": 15,
       "w": 10,
       "h": 6,
       "config": {
@@ -214,7 +271,7 @@
     {
       "id": "containers",
       "x": 10,
-      "y": 8,
+      "y": 15,
       "w": 14,
       "h": 6,
       "config": {
@@ -244,7 +301,7 @@
     {
       "id": "alerts-by-action",
       "x": 0,
-      "y": 14,
+      "y": 21,
       "w": 12,
       "h": 6,
       "config": {
@@ -259,7 +316,7 @@
     {
       "id": "alerts-by-ns",
       "x": 12,
-      "y": 14,
+      "y": 21,
       "w": 12,
       "h": 6,
       "config": {
@@ -274,7 +331,7 @@
     {
       "id": "policies",
       "x": 0,
-      "y": 20,
+      "y": 27,
       "w": 12,
       "h": 7,
       "config": {
@@ -304,7 +361,7 @@
     {
       "id": "offenders",
       "x": 12,
-      "y": 20,
+      "y": 27,
       "w": 12,
       "h": 7,
       "config": {
@@ -334,7 +391,7 @@
     {
       "id": "alert-log",
       "x": 0,
-      "y": 27,
+      "y": 34,
       "w": 24,
       "h": 9,
       "config": {
@@ -350,7 +407,7 @@
     {
       "id": "cpu",
       "x": 0,
-      "y": 36,
+      "y": 43,
       "w": 12,
       "h": 6,
       "config": {
@@ -369,7 +426,7 @@
     {
       "id": "mem",
       "x": 12,
-      "y": 36,
+      "y": 43,
       "w": 12,
       "h": 6,
       "config": {
@@ -388,7 +445,7 @@
     {
       "id": "daemon-log",
       "x": 0,
-      "y": 42,
+      "y": 49,
       "w": 24,
       "h": 8,
       "config": {
@@ -404,7 +461,7 @@
     {
       "id": "events",
       "x": 0,
-      "y": 50,
+      "y": 57,
       "w": 24,
       "h": 7,
       "config": {

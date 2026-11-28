@@ -507,6 +507,12 @@ from HyperDX 2.32.
   logs (`enableStdOutLogs`) are not shipped on purpose: with `process,network`
   visibility on every pod they would be the largest log source in the cluster.
 
+  `ws-blocked` / `ws-block-log` count and list the `Block`s in `dev-ws-*`
+  namespaces, minus the known harmless ones (kubedock reading the SA
+  `namespace` file at start, Che's machine-exec trying the token, the
+  `hardening-witness` workspace blocking on purpose). `ws-blocked` carries the
+  ntfy alert "Workspaces: KubeArmor blocked a process" (values.yaml).
+
 - `weebo-openbao.json` — the OpenBao spaces operator: is every CR in place,
   and what did it write into OpenBao. A verdict row carrying the five alert
   conditions of RFC 0007 §10.1 (failed reconciles, `PermissionDenied`, drift

@@ -184,6 +184,16 @@ clickstack:
       interval: 15m
       threshold: 240
       priority: 4
+    # dashboards/kubearmor.json: a workspace process ran into a Block rule
+    # (SA token, /etc/shadow, writes under /usr/bin or /usr/sbin, net_raw).
+    # Known harmless hits are filtered in the tile; whatever is left is
+    # either an attack or a tool the rules did not foresee.
+    - dashboard: KubeArmor
+      tile: ws-blocked
+      name: "Workspaces: KubeArmor blocked a process"
+      message: "A workspace process hit a KubeArmor Block rule. See KubeArmor → Workspace Blocks: who and what."
+      interval: 5m
+      priority: 4
     - dashboard: weebo-openbao
       tile: deletes
       name: "weebo-openbao: OpenBao objects deleted"
