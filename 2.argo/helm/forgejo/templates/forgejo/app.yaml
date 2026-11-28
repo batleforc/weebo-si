@@ -252,6 +252,12 @@ spec:
               ENABLED: true
               PROTOCOL: smtp+starttls
             {{- end }}
+            # The access log names the user of every request ({{ "{{" }}.Identity{{ "}}" }} in
+            # the default template), which the router log does not: the
+            # honeytoken alert (monitoring chart) needs it. Console, so
+            # otel-node ships it with the rest.
+            log:
+              LOGGER_ACCESS_MODE: console
             # In Postgres rather than the chart's `memory`: every theme change
             # restarts the pod, and memory sessions would sign everyone out.
             session:

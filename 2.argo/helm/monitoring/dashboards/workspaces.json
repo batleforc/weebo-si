@@ -377,6 +377,49 @@
           "whereLanguage": "sql"
         }
       }
+    },
+    {
+      "id": "honeytoken",
+      "x": 0,
+      "y": 47,
+      "w": 4,
+      "h": 7,
+      "config": {
+        "name": "Honeytoken used",
+        "configType": "sql",
+        "sqlTemplate": "SELECT count() AS \"Requests\"\nFROM default.otel_logs\nWHERE ResourceAttributes['k8s.namespace.name'] = 'forgejo' AND ResourceAttributes['k8s.container.name'] = 'forgejo'\n  -- access log line of a request made as the decoy account (values.yaml honeytoken.username)\n  AND position(Body, ' - ci-deploy [') > 0\n  AND $__timeFilter(Timestamp)",
+        "connection": "Local ClickHouse",
+        "source": "Logs",
+        "displayType": "number",
+        "numberFormat": {
+          "output": "number",
+          "mantissa": 0,
+          "thousandSeparated": true
+        },
+        "colorRules": [
+          {
+            "operator": "gt",
+            "value": 0,
+            "color": "chart-error"
+          }
+        ]
+      }
+    },
+    {
+      "id": "honeytoken-log",
+      "x": 4,
+      "y": 47,
+      "w": 20,
+      "h": 7,
+      "config": {
+        "name": "Honeytoken: every request made with it",
+        "configType": "sql",
+        "sqlTemplate": "SELECT\n  Timestamp AS \"Time\",\n  splitByChar(':', splitByChar(' ', Body)[1])[1] AS \"Client\",\n  extract(Body, '\"([A-Z]+ [^\"]+)\"') AS \"Request\",\n  extract(Body, '\" ([0-9]{3}) ') AS \"Status\",\n  extract(Body, '\"([^\"]*)\"$') AS \"User agent\"\nFROM default.otel_logs\nWHERE ResourceAttributes['k8s.namespace.name'] = 'forgejo' AND ResourceAttributes['k8s.container.name'] = 'forgejo'\n  -- access log line of a request made as the decoy account (values.yaml honeytoken.username)\n  AND position(Body, ' - ci-deploy [') > 0\n  AND $__timeFilter(Timestamp)\nORDER BY Timestamp DESC\nLIMIT 200",
+        "connection": "Local ClickHouse",
+        "source": "Logs",
+        "displayType": "table",
+        "alternateRowBackground": true
+      }
     }
   ]
 }

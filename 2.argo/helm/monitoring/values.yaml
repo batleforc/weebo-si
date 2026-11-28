@@ -195,6 +195,15 @@ clickstack:
       interval: 5m
       threshold: 20
       priority: 4
+    # dashboards/workspaces.json: the decoy FORGEJO_ADMIN_TOKEN every
+    # workspace carries was used (templates/honeytoken.yaml). Nobody has a
+    # reason to: something read a workspace's environment and tried it.
+    - dashboard: Workspaces & sidecars
+      tile: honeytoken
+      name: "Workspaces: honeytoken used"
+      message: "The decoy FORGEJO_ADMIN_TOKEN was used: a workspace environment leaked. See Workspaces & sidecars → Honeytoken, then the quarantine runbook."
+      interval: 5m
+      priority: 5
     # dashboards/kubearmor.json: a workspace process ran into a Block rule
     # (SA token, /etc/shadow, writes under /usr/bin or /usr/sbin, net_raw).
     # Known harmless hits are filtered in the tile; whatever is left is
@@ -293,6 +302,15 @@ otel:
       repository: otel/opentelemetry-collector-k8s
       # renovate: datasource=docker depName=otel/opentelemetry-collector-k8s
       tag: "0.165.0"
+
+# Decoy Forgejo token in every workspace (templates/honeytoken.yaml); the
+# account and token come from the forgejo chart, operator.honeytoken.
+honeytoken:
+  enabled: true
+  sourceNamespace: forgejo
+  # Must match operator.honeytoken.username there: the alert tile looks for it
+  # in Forgejo's access log.
+  username: ci-deploy
 
 hubbleExport:
   enabled: true

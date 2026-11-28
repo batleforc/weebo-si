@@ -1,0 +1,82 @@
+{{- $o := .Values.operator -}}
+{{- $h := $o.honeytoken -}}
+{{- if and .Values.forgejo.enabled $o.enabled $h.enabled -}}
+---
+# Honeytoken (durcissement-workspaces.md, mesures actives): a real token of a
+# decoy account, handed to every workspace as FORGEJO_ADMIN_TOKEN by the
+# monitoring chart (templates/honeytoken.yaml there). Nobody has a reason to
+# use it: any request made with it, from a workspace or from anywhere else,
+# shows in Forgejo's access log under this username and pages through ntfy.
+#
+# The account can do nothing: a bot (no password, no web login), restricted
+# (sees only what it is granted, and it is granted nothing), no repository
+# creation, private. Its token only reads its own profile.
+apiVersion: forgejo.weebo.io/v1alpha1
+kind: ForgejoUser
+metadata:
+  name: honeytoken
+  namespace: {{ .Release.Namespace }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "5"
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  username: {{ $h.username }}
+  email: {{ printf "%s@%s" $h.username $h.emailDomain | quote }}
+  fullName: "CI deploy"
+  bot: true
+  restricted: true
+  maxRepoCreation: 0
+  allowCreateOrganization: false
+  visibility: private
+  deletionPolicy: Delete
+---
+apiVersion: forgejo.weebo.io/v1alpha1
+kind: ForgejoAccessToken
+metadata:
+  name: honeytoken
+  namespace: {{ .Release.Namespace }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "6"
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  userRef:
+    name: honeytoken
+  scopes: ["read:user"]
+  secretTargets:
+    - backend: kubernetes
+      name: honeytoken
+---
+# Read by External Secrets (ClusterSecretStore honeytoken-store, monitoring
+# chart): that one Secret, nothing else in this namespace.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: honeytoken-reader
+  namespace: {{ .Release.Namespace }}
+automountServiceAccountToken: false
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: honeytoken-reader
+  namespace: {{ .Release.Namespace }}
+rules:
+  - apiGroups: [""]
+    resources: ["secrets"]
+    resourceNames: ["honeytoken"]
+    verbs: ["get"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: honeytoken-reader
+  namespace: {{ .Release.Namespace }}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: honeytoken-reader
+subjects:
+  - kind: ServiceAccount
+    name: honeytoken-reader
+    namespace: {{ .Release.Namespace }}
+{{- end -}}

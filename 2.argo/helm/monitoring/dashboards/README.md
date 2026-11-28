@@ -568,6 +568,12 @@ from HyperDX 2.32.
   gateway): denied flows leaving workspace pods, DNS names included, the
   witness filtered out. `denied-burst` (worst pod over the range) carries the
   ntfy alert "Workspaces: burst of denied flows", above 20 per 5 min.
+
+  `honeytoken` / `honeytoken-log` read Forgejo's access log for requests
+  made as `ci-deploy`, the decoy account whose token every workspace carries
+  as `FORGEJO_ADMIN_TOKEN` (templates/honeytoken.yaml). Any request pages at
+  priority 5 ("Workspaces: honeytoken used"). The username is hardcoded in
+  the tiles: keep it in step with `honeytoken.username`.
 - `backups.json` — are the backups healthy? Six verdicts (databases seen,
   oldest backup, failing, oldest WAL archive, WAL archive failures, shortest
   recovery window), a row per CNPG Cluster, a row per backup CronJob, the

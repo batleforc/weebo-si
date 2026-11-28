@@ -1,0 +1,75 @@
+{{- if .Values.honeytoken.enabled -}}
+---
+# Honeytoken distribution (the decoy account and its token live in the
+# forgejo chart, templates/operator/honeytoken.yaml). Every workspace
+# namespace gets a Secret that DevWorkspace mounts as env vars in all its
+# containers: FORGEJO_ADMIN_TOKEN, FORGEJO_ADMIN_USER, FORGEJO_ADMIN_URL.
+# Malware dumping the environment takes it along; any use shows in Forgejo's
+# access log and pages (dashboards/workspaces.json, tile `honeytoken`).
+#
+# Not FORGEJO_TOKEN: tools such as a Forgejo MCP server read that one on their
+# own and would page for nothing. No watch-secret label: a running workspace
+# is not restarted, it picks the vars up at its next start.
+#
+# Read straight from the forgejo namespace with ESO's kubernetes provider, no
+# OpenBao role (those are Terraform, 2.terra/vault): the reader account may
+# get that one Secret and nothing else.
+apiVersion: external-secrets.io/v1
+kind: ClusterSecretStore
+metadata:
+  name: honeytoken-store
+  annotations:
+    external-secrets.io/disable-maintenance-checks: "true"
+spec:
+  provider:
+    kubernetes:
+      remoteNamespace: {{ .Values.honeytoken.sourceNamespace }}
+      server:
+        url: https://kubernetes.default.svc
+        caProvider:
+          type: ConfigMap
+          name: kube-root-ca.crt
+          key: ca.crt
+          namespace: {{ .Values.honeytoken.sourceNamespace }}
+      auth:
+        serviceAccount:
+          name: honeytoken-reader
+          namespace: {{ .Values.honeytoken.sourceNamespace }}
+---
+apiVersion: external-secrets.io/v1
+kind: ClusterExternalSecret
+metadata:
+  name: weebo-honeytoken
+spec:
+  externalSecretName: weebo-honeytoken
+  namespaceSelectors:
+    - matchLabels:
+        hardening.weebo.io/workspace-namespace: "true"
+  refreshTime: 1h
+  externalSecretSpec:
+    refreshPolicy: Periodic
+    refreshInterval: 1h
+    secretStoreRef:
+      name: honeytoken-store
+      kind: ClusterSecretStore
+    target:
+      name: weebo-honeytoken
+      template:
+        engineVersion: v2
+        metadata:
+          labels:
+            controller.devfile.io/mount-to-devworkspace: "true"
+          annotations:
+            controller.devfile.io/mount-as: env
+        data:
+          FORGEJO_ADMIN_TOKEN: '{{ "{{" }} .token {{ "}}" }}'
+          FORGEJO_ADMIN_USER: '{{ "{{" }} .user {{ "}}" }}'
+          FORGEJO_ADMIN_URL: '{{ "{{" }} .url {{ "}}" }}'
+    data:
+      - secretKey: token
+        remoteRef: { key: honeytoken, property: FORGEJO_TOKEN }
+      - secretKey: user
+        remoteRef: { key: honeytoken, property: FORGEJO_USERNAME }
+      - secretKey: url
+        remoteRef: { key: honeytoken, property: FORGEJO_URL }
+{{- end -}}
