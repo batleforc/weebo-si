@@ -57,6 +57,8 @@ jobs:
 
   schema:
     needs: render
+    # helm lint failing must not hide the schema check: run on whatever rendered.
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     outputs:
       detail: ${{ steps.kubeconform.outputs.detail }}
@@ -96,7 +98,8 @@ jobs:
           persist-credentials: false
       - uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0
         with:
-          install_args: helm yq node yarn
+          # yarn stays the runner's (classic), like deploy-docs.yml: 0.docs has a v1 lockfile.
+          install_args: helm yq node
       # The pre-commit hook redraws these; it can be skipped, this cannot.
       - name: Generated security docs are up to date
         run: |
@@ -148,6 +151,8 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
+          # The PR head, not GitHub's merge commit: cog would reject its "Merge x into y".
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
       - uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0
         with:
           install_args: gitleaks cocogitto actionlint zizmor
