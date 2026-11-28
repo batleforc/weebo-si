@@ -8,8 +8,9 @@
 # access log and pages (dashboards/workspaces.json, tile `honeytoken`).
 #
 # Not FORGEJO_TOKEN: tools such as a Forgejo MCP server read that one on their
-# own and would page for nothing. No watch-secret label: a running workspace
-# is not restarted, it picks the vars up at its next start.
+# own and would page for nothing. watch-secret is required: DevWorkspace only
+# sees Secrets carrying it (without, the vars never arrive). Running
+# workspaces restart once when the Secret appears or changes.
 #
 # Read straight from the forgejo namespace with ESO's kubernetes provider, no
 # OpenBao role (those are Terraform, 2.terra/vault): the reader account may
@@ -59,6 +60,7 @@ spec:
         metadata:
           labels:
             controller.devfile.io/mount-to-devworkspace: "true"
+            controller.devfile.io/watch-secret: "true"
           annotations:
             controller.devfile.io/mount-as: env
         data:
