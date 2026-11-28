@@ -4,6 +4,7 @@
 #
 #   task ws:quarantine NS=dev-ws-alice DW=mon-workspace           # isole + preuves
 #   STOP=1 task ws:quarantine NS=dev-ws-alice DW=mon-workspace    # ... puis arrête
+#   REVOKE=1 task ws:quarantine NS=dev-ws-alice DW=mon-workspace  # ... et révoque (ws-revoke.sh)
 #   task ws:release NS=dev-ws-alice DW=mon-workspace              # lève l'isolement
 #
 # Une CiliumClusterwideNetworkPolicy : le webhook weebo-si refuse à admin toute
@@ -65,6 +66,9 @@ EOF
     done
   done
   echo "isolé : ccnp/$POLICY ; preuves : $OUT"
+  # REVOKE=1: the user's sessions and tokens, after the evidence (BLOCK and
+  # HONEYTOKEN pass through, see ws-revoke.sh).
+  [ -z "${REVOKE:-}" ] || NS=$NS "$ROOT/0.task/scripts/ws-revoke.sh"
   if [ -n "${STOP:-}" ]; then
     k -n "$NS" patch dw "$DW" --type merge -p '{"spec":{"started":false}}' >/dev/null
     echo "workspace arrêté (PVC gardé) ; la quarantaine reste posée pour un redémarrage"

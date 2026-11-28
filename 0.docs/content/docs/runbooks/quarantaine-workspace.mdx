@@ -63,29 +63,28 @@ Pour figer le disque, faire un snapshot Longhorn du PVC, comme à l'étape 2 du 
 
 ## 2. Couper les accès de l'utilisateur
 
-Même si l'utilisateur n'y est pour rien, ses jetons ont pu sortir. Dans l'ordre :
+Même si l'utilisateur n'y est pour rien, ses jetons ont pu sortir.
 
-1. **Authentik** : supprimer ses sessions et ses jetons. Le token OIDC du kubeconfig ne se renouvelle alors plus. Bloquer le compte seulement si c'est l'utilisateur lui-même qui est suspect.
+```bash
+task ws:revoke NS=dev-ws-alice              # ou REVOKE=1 sur task ws:quarantine
+```
 
-   ```bash
-   W=$(kubectl -n auth get pod -o name | grep worker | head -1)
-   kubectl -n auth exec $W -c worker -- /vault/vault-env ak shell -c "
-   from authentik.core.models import User, AuthenticatedSession, Token
-   u = User.objects.get(username='alice')
-   print(AuthenticatedSession.objects.filter(user=u).delete(), Token.objects.filter(user=u).delete())
-   "
-   ```
+Le script (`0.task/scripts/ws-revoke.sh`) :
 
-   Un access token déjà émis reste valable jusqu'à son expiration : 1 h pour `kube-admin`, jusqu'à 12 h pour les autres applications (`accessTokenValidity` dans `auth/sub`).
-2. **Forgejo** : révoquer le token du workspace en supprimant son CR, `kubectl -n dev-ws-alice delete forgejoaccesstoken che-workspace`. La disparition du CR révoque le token, comme à l'étape 3 du départ, et l'App `che-user-alice` le recrée avec un nouveau token au prochain sync. Les tokens personnels se révoquent dans *Paramètres → Applications*.
-3. **PAT et credentials git du namespace** (GitHub et autres) : les révoquer **chez le fournisseur**, puis supprimer les Secrets.
+1. **Authentik** : supprime les sessions, les jetons d'API et les tokens OAuth2 (access et refresh) de l'utilisateur. Plus aucun renouvellement n'est possible : le refresh token de Che vivait 30 jours.
+2. **Forgejo** : supprime le `ForgejoAccessToken che-workspace` du namespace. Sa disparition révoque le token, et Argo CD (selfHeal) recrée le CR avec un nouveau token, en une vingtaine de secondes. Les tokens personnels de l'utilisateur ne sont pas touchés (décision du 28/11).
+3. **PAT et credentials git du namespace** : supprime les Secrets et les liste. **Il faut les révoquer chez le fournisseur** (GitHub et autres) : le script ne peut pas le faire.
+4. `HONEYTOKEN=1` : refait le token leurre si c'est lui qui a déclenché l'alerte. Argo CD recrée le CR, et External Secrets redistribue le nouveau token dans l'heure.
+5. Termine par ce qui reste valable.
 
-   ```bash
-   kubectl -n dev-ws-alice get secret -l controller.devfile.io/scm-personal-access-token=true -o name
-   kubectl -n dev-ws-alice get secret -l controller.devfile.io/git-credential=true -o name
-   ```
+**Ce qui reste valable jusqu'à expiration**, parce que ce sont des JWT que leurs destinataires vérifient sans rappeler Authentik :
+- le token du kubeconfig (client `che-cluster`), jusqu'à 10 h. Les droits Kubernetes ne sont pas coupés (décision du 28/11) : le workspace isolé ne joint plus l'API, et ce token ne sert que s'il a été copié ailleurs ;
+- les tokens angos et batlehub, jusqu'à 12 h ;
+- une session Argo CD, jusqu'à 8 h, et kube-admin, 1 h.
 
-4. **Secrets du home** (clés LLM, clés cloud) : les lister à partir des preuves, et demander à l'utilisateur de les révoquer.
+**Bloquer le compte** (en option, si c'est l'utilisateur lui-même qui est suspect) : **uniquement par Git**, avec `isActive: false` dans `2.argo/helm/auth/sub/values.yaml` (étape 1.1 du [départ d'un utilisateur](./depart-utilisateur)). Un blocage fait directement dans Authentik est annulé en quelques secondes par l'opérateur, et un CR patché est remis par Argo CD (testé le 28/11). `BLOCK=1` rappelle la marche à suivre.
+
+Les secrets du home (clés LLM, clés cloud) se repèrent dans les preuves, et c'est à l'utilisateur de les révoquer.
 
 ## 3. Enquêter
 
@@ -127,10 +126,12 @@ Tout est dans ClickStack, gardé 7 jours.
 
 ## Ce qui reste à faire
 
-- La coupure des accès (étape 2) est manuelle. Elle pourrait passer par l'opérateur weebo-si, avec le même cahier des charges que le départ d'un utilisateur.
+- La coupure des accès (étape 2) est outillée par `task ws:revoke`. Elle pourrait passer par l'opérateur weebo-si, avec le même cahier des charges que le départ d'un utilisateur.
 - Non vérifié : une connexion déjà établie avant l'isolement est-elle coupée tout de suite ? D'où l'arrêt du workspace juste après la collecte.
 
 ## Test du 28/11/2026 sur le workspace témoin
+
+- **`task ws:revoke NS=dev-ws-batleforc-test`** : sessions, jetons et tokens OAuth2 supprimés (aucun, le compte ne s'était jamais connecté), `ForgejoAccessToken` supprimé puis recréé par Argo CD en 20 s. Un `is_active = False` posé dans Authentik est revenu à `True` en quelques secondes : d'où le blocage par Git.
 
 - **Avant** : DNS résolu, `pkg.weebo.poc` en 200.
 - **`task ws:quarantine`** : CCNP posée, DNS, HTTPS et ICMP coupés. Les preuves ont été collectées par `kubectl exec` pendant l'isolement : processus, sockets, fichiers récents, logs.

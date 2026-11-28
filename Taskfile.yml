@@ -64,9 +64,14 @@ tasks:
       - 0.task/scripts/hardening-witness.sh
   ws:quarantine:
     desc: "Isole un workspace (NS=, DW=) : deny réseau total, preuves dans 0.config/quarantine/, STOP=1 pour l'arrêter (runbook quarantaine-workspace)"
-    env: { NS: "{{.NS}}", DW: "{{.DW}}", STOP: "{{.STOP}}" }
+    env: { NS: "{{.NS}}", DW: "{{.DW}}", STOP: "{{.STOP}}", REVOKE: "{{.REVOKE}}", BLOCK: "{{.BLOCK}}", HONEYTOKEN: "{{.HONEYTOKEN}}" }
     cmds:
       - 0.task/scripts/ws-quarantine.sh on
+  ws:revoke:
+    desc: "Révoque les accès d'un utilisateur (NS=dev-ws-<user>) : sessions et jetons Authentik, token Forgejo du workspace, PAT ; BLOCK=1 bloque le compte, HONEYTOKEN=1 refait le leurre"
+    env: { NS: "{{.NS}}", ACCOUNT: "{{.ACCOUNT}}", BLOCK: "{{.BLOCK}}", HONEYTOKEN: "{{.HONEYTOKEN}}" }
+    cmds:
+      - 0.task/scripts/ws-revoke.sh
   ws:release:
     desc: "Lève l'isolement d'un workspace (NS=, DW=)"
     env: { NS: "{{.NS}}", DW: "{{.DW}}" }
