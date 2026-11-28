@@ -164,7 +164,7 @@ Tableau refait le 28/11 : les lignes réglées sont passées dans « Réglé » 
 Le préventif est en place : le workspace ne peut plus faire ce qu'on lui interdit. La suite du travail porte sur les mesures actives : voir qu'une attaque est tentée, et y répondre.
 
 - **Détecter** : alerter sur les refus, et pas seulement les compter.
-  - **Fait (28/11)** : un Block KubeArmor dans un `dev-ws-*` part en alerte ntfy (« Workspaces: KubeArmor blocked a process », priorité 4), et le dashboard KubeArmor montre qui et quoi (*Workspace Blocks*). Sont filtrés : kubedock qui lit le fichier `namespace` du ServiceAccount, machine-exec qui essaie le token, et le témoin.
+  - **Fait (28/11, notification reçue)** : un Block KubeArmor dans un `dev-ws-*` part en alerte ntfy (« Workspaces: KubeArmor blocked a process », priorité 4), et le dashboard KubeArmor montre qui et quoi (*Workspace Blocks*). Sont filtrés : kubedock qui lit le fichier `namespace` du ServiceAccount, machine-exec qui essaie le token, et le témoin.
   - Les flux Hubble refusés (DNS REFUSED, egress hors profil) sont historisés (**fait le 28/11**, `hubble-export`). Reste à alerter en cas de rafale. Le fronting (421) n'est visible que dans les logs de Traefik.
   - Les `exec` et les lectures de Secrets dans les namespaces de workspace sont journalisés.
   - Un honeytoken (faux Secret, faux credential dans le workspace) dont toute utilisation déclenche une alerte.
@@ -175,7 +175,7 @@ Le préventif est en place : le workspace ne peut plus faire ce qu'on lui interd
 - **Vérifier en continu** : le workspace témoin passe sur un rythme régulier (pas forcément chaque nuit) et alerte quand un interdit cède.
 
 **Trouvé le 28/11 en mettant les alertes en place** :
-- **L'exception `fromSource` du token est contournable.** Le Node de che-code (`/checode/checode-linux-libc/…/node`) est sur le volume du workspace et appartient à l'uid 1234 : n'importe quel processus du workspace peut le remplacer, puis lire le token en se faisant passer pour lui. La portée reste limitée : le token OIDC de l'utilisateur, plus puissant, est déjà en clair dans `~/.kube/config` depuis l'injection du dashboard. Pistes : un Block en écriture sur `/checode` hors de l'init container de l'éditeur, ou admettre que la règle du token n'est qu'une défense en profondeur. À décider.
+- **L'exception `fromSource` du token est contournable.** Le Node de che-code (`/checode/checode-linux-libc/…/node`) est sur le volume du workspace et appartient à l'uid 1234 : n'importe quel processus du workspace peut le remplacer, puis lire le token en se faisant passer pour lui. La portée reste limitée : le token OIDC de l'utilisateur, plus puissant, est déjà en clair dans `~/.kube/config` depuis l'injection du dashboard. **Décision du 28/11** : on l'accepte. La règle du token est une défense en profondeur : elle arrête un script ou un paquet qui lit le token sans viser exprès che-code. Elle n'arrête pas un attaquant qui remplace le Node. Un Block en écriture sur `/checode` est écarté pour l'instant.
 - machine-exec (terminal de Che) essaie de lire le token à chaque démarrage et reçoit EACCES. Les terminaux marchent quand même.
 
 ## Pour aller plus loin
