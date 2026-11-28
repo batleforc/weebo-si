@@ -1,17 +1,17 @@
 # Graph Report - weebo-si  (2026-11-28)
 
 ## Corpus Check
-- 612 files · ~360,308 words
+- 615 files · ~361,811 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 99 file(s) not represented in the graph (top: (none) 36, .woff2 18, .tpl 17)
 
 ## Summary
-- 6255 nodes · 6876 edges · 597 communities (557 shown, 40 thin omitted)
+- 6337 nodes · 6992 edges · 598 communities (558 shown, 40 thin omitted)
 - Extraction: 100% EXTRACTED · 0% INFERRED · 0% AMBIGUOUS · INFERRED: 33 edges (avg confidence: 0.9)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `fac1dc72`
+- Built from commit: `aa53a840`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -515,7 +515,7 @@
 - authentication/index.mdx
 - 10. Exploitation
 - components
-- tls
+- with
 - hook
 - spaces/values.yaml
 - argo-admin
@@ -554,7 +554,7 @@
 - Protocole de test
 - ciliumNetworkPolicies
 - caSecret
-- leaves
+- comment
 - chart
 - chart
 - users
@@ -598,6 +598,7 @@
 - env
 - docs:authflow
 - docs:legacy:run
+- podSecurityContext
 
 ## God Nodes (most connected - your core abstractions)
 1. `main()` - 32 edges
@@ -626,7 +627,7 @@
 ## Import Cycles
 - None detected.
 
-## Communities (597 total, 40 thin omitted)
+## Communities (598 total, 40 thin omitted)
 
 ### Community 0 - "Upgrade guidelines"
 Cohesion: 0.04
@@ -713,8 +714,8 @@ Cohesion: 0.29
 Nodes (7): approvedUpgrade, credentialsSecret, name, s3Region, worker, instance, enabled
 
 ### Community 21 - "ingress"
-Cohesion: 0.11
-Nodes (18): host, paths, ingress, annotations, className, customAnnotations, enabled, hosts (+10 more)
+Cohesion: 0.07
+Nodes (27): enabled, enabled, name, host, paths, ingress, annotations, className (+19 more)
 
 ### Community 22 - "env"
 Cohesion: 0.10
@@ -805,7 +806,7 @@ Cohesion: 0.06
 Nodes (34): branch, ciliumNetworkPolicies, enabled, policies, name, vaultKey, endpointSelector, ingress (+26 more)
 
 ### Community 45 - "requestid_test.go"
-Cohesion: 0.08
+Cohesion: 0.07
 Nodes (20): CreateConfig(), New(), newID(), middleware(), run(), TestBackendsOwnIDWins(), TestBadCIDRFailsAtLoad(), TestDuplicatesCollapseToOne() (+12 more)
 
 ### Community 46 - "labels"
@@ -961,8 +962,8 @@ Cohesion: 0.22
 Nodes (9): enabled, enabled, enabled, ports, jaeger-compact, jaeger-grpc, jaeger-thrift, zipkin (+1 more)
 
 ### Community 84 - "rustfs/values.yaml"
-Cohesion: 0.11
-Nodes (17): commonLabels, enableServiceLinks, extraEnv, extraManifests, fullnameOverride, imagePullSecrets, nameOverride, nodeSelector (+9 more)
+Cohesion: 0.14
+Nodes (13): commonLabels, enableServiceLinks, extraEnv, extraManifests, fullnameOverride, imagePullSecrets, nameOverride, nodeSelector (+5 more)
 
 ### Community 85 - "gatewayApi"
 Cohesion: 0.14
@@ -1345,8 +1346,8 @@ Cohesion: 0.22
 Nodes (9): Credentials courts, Durcir Che lui-même, Encadrer l'accès admin aux workspaces, Git par Forgejo uniquement, Images signées ou scannées, Isolation Kata (piste pour plus tard), Phase 10 · Aller plus loin, Sauvegardes et durée de vie des workspaces (+1 more)
 
 ### Community 180 - "authflow.py"
-Cohesion: 0.12
-Nodes (24): ancestors(), app_label(), argo_page(), argo_visibility(), authentik(), bindings(), Chart, collect() (+16 more)
+Cohesion: 0.10
+Nodes (29): ancestors(), app_label(), argo_page(), argo_visibility(), authentik(), bindings(), Chart, collect() (+21 more)
 
 ### Community 181 - "requests"
 Cohesion: 0.25
@@ -1737,8 +1738,8 @@ Cohesion: 0.33
 Nodes (6): containerPort, enabled, hostPort, protocol, servicePort, jaeger-grpc
 
 ### Community 278 - "argorender.py"
-Cohesion: 0.32
-Nodes (5): render(), Render, run(), walk(), yaml_docs()
+Cohesion: 0.24
+Nodes (7): render(), Render, run(), walk(), yaml_docs(), images(), main()
 
 ### Community 279 - "ports"
 Cohesion: 0.12
@@ -2061,7 +2062,7 @@ Cohesion: 0.08
 Nodes (25): memory, cpu, memory, limits.memory, persistentvolumeclaims, pods, requests.cpu, requests.memory (+17 more)
 
 ### Community 360 - "netflow.py"
-Cohesion: 0.18
+Cohesion: 0.15
 Nodes (13): nid(), backends(), esc(), main(), mermaid(), node_id(), page(), policies() (+5 more)
 
 ### Community 361 - "network-flows/auth.mdx"
@@ -2528,9 +2529,9 @@ Nodes (4): 10.1 Observabilité, 10.2 Modes de défaillance, 10.3 Performances et
 Cohesion: 0.29
 Nodes (7): app.kubernetes.io/component, app.kubernetes.io/part-of, controller.devfile.io/container-contribution, components, attributes, name, volume
 
-### Community 511 - "tls"
-Cohesion: 0.22
-Nodes (9): enabled, enabled, name, tls, certManager, crt, enabled, existingSecret (+1 more)
+### Community 511 - "with"
+Cohesion: 0.06
+Nodes (54): runs-on, steps, concurrency, cancel-in-progress, group, runs-on, steps, BASE (+46 more)
 
 ### Community 512 - "hook"
 Cohesion: 0.67
@@ -2684,9 +2685,9 @@ Nodes (6): ciliumNetworkPolicies, enabled, policies, endpointSelector, namespace
 Cohesion: 0.40
 Nodes (5): key, name, caSecret, name, instance
 
-### Community 550 - "leaves"
-Cohesion: 0.22
-Nodes (5): dex_clients_users(), group_mentions(), leaves(), secret_chains(), strings()
+### Community 550 - "comment"
+Cohesion: 0.09
+Nodes (21): if, permissions, runs-on, steps, GH_REPO, GH_TOKEN, HEAD_SHA, RUN_ID (+13 more)
 
 ### Community 551 - "chart"
 Cohesion: 0.60
@@ -2856,15 +2857,19 @@ Nodes (3): cmds, desc, docs:authflow
 Cohesion: 0.67
 Nodes (3): cmds, desc, docs:legacy:run
 
+### Community 597 - "podSecurityContext"
+Cohesion: 0.50
+Nodes (4): podSecurityContext, fsGroup, runAsGroup, runAsUser
+
 ## Knowledge Gaps
 - **7 isolated node(s):** `KUBECONFIG`, `0.pulumi-conf`, `kubernetes-ovh-go`, `weebo.poc/requestid`, `KUBECONFIG` (+2 more)
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 4039 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 4082 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
 - **40 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `applications` connect `kind` to `argo-admin`, `auth/sub/values.yaml`, `openbao`, `batlehub`, `angos`, `kube-admin`, `endpoint-gateway`, `forgejo`, `backend`, `backend`, `argo`, `che`, `kind`?**
+- **Why does `hyperdx` connect `hyperdx` to `ingress`, `dashboards`, `clickstack/values.yaml`, `secrets`, `config`, `serviceAccount`, `requests`, `service`, `deployment`?**
   _High betweenness centrality (0.002) - this node is a cross-community bridge._
 - **Are the 3 inferred relationships involving `main()` (e.g. with `.edge()` and `.node()`) actually correct?**
   _`main()` has 3 INFERRED edges - model-reasoned connections that need verification._
@@ -2872,9 +2877,9 @@ _Questions this graph is uniquely positioned to answer:_
   _7 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `Upgrade guidelines` be split into smaller, more focused modules?**
   _Cohesion score 0.04081632653061224 - nodes in this community are weakly interconnected._
-- **Why does `batlehub` connect `batlehub` to `postgres`, `kubeAuth`, `chart`, `storage`, `valkey`, `batlehub/values.yaml`, `requests`, `githubToken`, `oidc`, `registries`?**
+- **Why does `fumadocs-core` connect `source.ts` to `root.tsx`, `0.docs/package.json`, `fumadocs-mdx`, `docs.tsx`, `react-router.config.ts`?**
   _High betweenness centrality (0.001) - this node is a cross-community bridge._
 - **Should `rustfs` be split into smaller, more focused modules?**
   _Cohesion score 0.044444444444444446 - nodes in this community are weakly interconnected._
-- **Why does `brand` connect `brand` to `auth/sub/values.yaml`, `builtin`?**
+- **Why does `angos` connect `angos` to `image`, `angos/values.yaml`, `scanner`, `credentialProvider`, `maintenance`, `precache`, `repositories`, `ui`, `oauth2Proxy`?**
   _High betweenness centrality (0.001) - this node is a cross-community bridge._

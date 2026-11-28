@@ -1,0 +1,206 @@
+# CI des PR, phase 1 de 0.docs/content/todo/ci.md : render, schema, docs, code,
+# hygiene, puis une synthese que ci-comment.yml poste sur la PR.
+# Tout est en avertissement : develop n'a pas de protection de branche, un job
+# rouge informe sans bloquer. La phase 4 rend des checks requis.
+# Aucun secret, aucun acces au cluster : tout se calcule depuis Git. Le jeton est
+# en lecture seule, y compris sur les PR de fork (`pull_request`, jamais
+# `pull_request_target`).
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [develop]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    outputs:
+      detail: ${{ steps.render.outputs.detail }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0
+        with:
+          install_args: helm yq
+      - name: Render the app of apps
+        id: render
+        run: |
+          set +e
+          python3 -I 0.task/scripts/ci_render.py rendered | tee render.log
+          rc=${PIPESTATUS[0]}
+          echo "detail=$(tail -n1 render.log)" >> "$GITHUB_OUTPUT"
+          exit "$rc"
+      - name: helm lint --strict
+        if: ${{ !cancelled() }}
+        run: |
+          rc=0
+          for c in $(git ls-files '2.argo/*Chart.yaml' '2.helm/*Chart.yaml' | grep -v /charts/ | xargs -n1 dirname); do
+            helm lint --strict --quiet "$c" || { echo "::error title=helm lint::$c"; rc=1; }
+          done
+          exit "$rc"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: rendered
+          path: rendered/
+          retention-days: 7
+
+  schema:
+    needs: render
+    runs-on: ubuntu-latest
+    outputs:
+      detail: ${{ steps.kubeconform.outputs.detail }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0
+        with:
+          install_args: kubeconform pluto
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: rendered
+          path: rendered
+      # shortcut: CRDs absent from CRDs-catalog are skipped; converting the CRDs
+      # found in the render itself (openapi2jsonschema) is the next step.
+      - name: kubeconform
+        id: kubeconform
+        run: |
+          set +e
+          kubeconform -strict -summary -ignore-missing-schemas -kubernetes-version 1.36.0 \
+            -schema-location default \
+            -schema-location 'https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json' \
+            rendered/*.yaml | tee kubeconform.log
+          rc=${PIPESTATUS[0]}
+          echo "detail=$(grep '^Summary:' kubeconform.log | sed 's/^Summary: //')" >> "$GITHUB_OUTPUT"
+          exit "$rc"
+      - name: pluto (deprecated or removed APIs in 1.36)
+        if: ${{ !cancelled() }}
+        run: pluto detect-files -d rendered -t k8s=v1.36.0
+
+  docs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0
+        with:
+          install_args: helm yq node yarn
+      # The pre-commit hook redraws these; it can be skipped, this cannot.
+      - name: Generated security docs are up to date
+        run: |
+          python3 -I 0.task/scripts/netflow.py
+          python3 -I 0.task/scripts/authflow.py
+          if ! git diff --exit-code --stat -- 0.docs/content/docs/security; then
+            echo "::error::0.docs/content/docs/security is stale: run 'task docs:netflow' and 'task docs:authflow' and commit the result."
+            exit 1
+          fi
+      - name: Build the docs site
+        if: ${{ !cancelled() }}
+        run: |
+          yarn --cwd 0.docs install --frozen-lockfile
+          yarn --cwd 0.docs build
+
+  code:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0
+        with:
+          install_args: go terraform
+      - name: Go (Pulumi stacks)
+        run: |
+          for d in 1.pulu-init 1.pulu-conf; do
+            (cd "$d" && go vet ./... && go build -o /dev/null ./... && go test ./...)
+          done
+      - name: terraform fmt
+        if: ${{ !cancelled() }}
+        run: terraform fmt -check -diff -recursive 2.terra
+      - name: terraform validate
+        if: ${{ !cancelled() }}
+        run: |
+          # The providers read their token with file() at plan time, from paths
+          # the Job mounts; validate only needs the files to exist.
+          sudo mkdir -p /var/run/vault /var/run/secrets/kubernetes.io/serviceaccount
+          sudo touch /var/run/vault/vault-root /var/run/secrets/kubernetes.io/serviceaccount/token
+          for d in 2.terra/*/terra-map; do
+            terraform -chdir="$d" init -backend=false -input=false >/dev/null
+            terraform -chdir="$d" validate
+          done
+
+  hygiene:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0
+        with:
+          install_args: gitleaks cocogitto actionlint zizmor
+      - name: Commit range
+        id: range
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          # First push of a branch has no before (all zeros): scan the last commit only.
+          if [ -z "$BASE" ] || ! git cat-file -e "$BASE" 2>/dev/null; then BASE=HEAD~1; fi
+          echo "range=$BASE..HEAD" >> "$GITHUB_OUTPUT"
+      - name: gitleaks
+        env:
+          RANGE: ${{ steps.range.outputs.range }}
+        run: gitleaks git --redact --verbose --log-opts="$RANGE"
+      - name: Conventional commits
+        if: ${{ !cancelled() }}
+        env:
+          RANGE: ${{ steps.range.outputs.range }}
+        run: cog check "$RANGE"
+      - name: actionlint
+        if: ${{ !cancelled() }}
+        run: actionlint
+      - name: zizmor
+        if: ${{ !cancelled() }}
+        run: zizmor --offline .github/workflows
+
+  summary:
+    if: ${{ always() && github.event_name == 'pull_request' }}
+    needs: [render, schema, docs, code, hygiene]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Build the summary
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+          PR: ${{ github.event.pull_request.number }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          mkdir summary
+          echo "$PR" > summary/pr
+          {
+            echo "<!-- weebo-si-ci -->"
+            echo "### weebo-si CI — PR #$PR"
+            echo
+            echo "| Check | Résultat |"
+            echo "| --- | --- |"
+            jq -r 'to_entries[] | "| \(.key) | \({success:"✅",failure:"⚠️",cancelled:"⏹️",skipped:"⏭️"}[.value.result] // .value.result) \(.value.outputs.detail // "") |"' <<<"$NEEDS"
+            echo
+            echo "Phase 1 : avertissement seulement. [Détails du run]($RUN_URL)"
+          } > summary/comment.md
+          cat summary/comment.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ci-summary
+          path: summary/
+          retention-days: 7
