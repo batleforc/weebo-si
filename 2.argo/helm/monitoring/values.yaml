@@ -184,6 +184,17 @@ clickstack:
       interval: 15m
       threshold: 240
       priority: 4
+    # dashboards/workspaces.json, from hubble-export: one workspace pod had
+    # more than 20 flows denied in 5 min. One blocked curl or lookup makes 4
+    # to 8 (retransmits, A and AAAA); DNS exfiltration or a scan makes
+    # hundreds. The witness is filtered in the tile.
+    - dashboard: Workspaces & sidecars
+      tile: denied-burst
+      name: "Workspaces: burst of denied flows"
+      message: "A workspace pod had more than 20 flows denied in 5 min (DNS refused or egress blocked). See Workspaces & sidecars → Denied flows."
+      interval: 5m
+      threshold: 20
+      priority: 4
     # dashboards/kubearmor.json: a workspace process ran into a Block rule
     # (SA token, /etc/shadow, writes under /usr/bin or /usr/sbin, net_raw).
     # Known harmless hits are filtered in the tile; whatever is left is

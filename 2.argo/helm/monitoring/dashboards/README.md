@@ -562,6 +562,12 @@ from HyperDX 2.32.
   starts at 0 with the container. *Running* means still reported at the end
   of the range: a deleted pod keeps its last phase.
 
+
+  `denied-burst` / `denied` read the flows `hubble-export` prints
+  (`ServiceName = 'hubble-export'`, attributes `flow.*` parsed by the
+  gateway): denied flows leaving workspace pods, DNS names included, the
+  witness filtered out. `denied-burst` (worst pod over the range) carries the
+  ntfy alert "Workspaces: burst of denied flows", above 20 per 5 min.
 - `backups.json` — are the backups healthy? Six verdicts (databases seen,
   oldest backup, failing, oldest WAL archive, WAL archive failures, shortest
   recovery window), a row per CNPG Cluster, a row per backup CronJob, the

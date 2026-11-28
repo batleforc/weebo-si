@@ -315,6 +315,68 @@
         "whereLanguage": "sql",
         "orderBy": "Timestamp DESC"
       }
+    },
+    {
+      "id": "denied-burst",
+      "x": 0,
+      "y": 39,
+      "w": 4,
+      "h": 8,
+      "config": {
+        "name": "Denied flows, worst workspace",
+        "configType": "sql",
+        "sqlTemplate": "SELECT max(c) AS \"Denied\"\nFROM (\n  SELECT LogAttributes['flow.source.pod_name'] AS pod, count() AS c\n  FROM default.otel_logs\n  WHERE ServiceName = 'hubble-export' AND LogAttributes['flow.verdict'] = 'DROPPED'\n    -- the witness gets refused on purpose\n    AND position(Body, 'devworkspace_name=hardening-witness') = 0\n    AND $__timeFilter(Timestamp)\n  GROUP BY pod\n)",
+        "connection": "Local ClickHouse",
+        "source": "Logs",
+        "displayType": "number",
+        "numberFormat": {
+          "output": "number",
+          "mantissa": 0,
+          "thousandSeparated": true
+        },
+        "colorRules": [
+          {
+            "operator": "gt",
+            "value": 20,
+            "color": "chart-error"
+          },
+          {
+            "operator": "gt",
+            "value": 0,
+            "color": "chart-warning"
+          }
+        ]
+      }
+    },
+    {
+      "id": "denied",
+      "x": 4,
+      "y": 39,
+      "w": 20,
+      "h": 8,
+      "config": {
+        "name": "Denied flows (Hubble): who tried what",
+        "configType": "sql",
+        "sqlTemplate": "SELECT\n  max(Timestamp) AS \"Last\",\n  LogAttributes['flow.source.namespace'] AS \"Namespace\",\n  LogAttributes['flow.source.pod_name'] AS \"Pod\",\n  LogAttributes['flow.Type'] AS \"Kind\",\n  coalesce(nullIf(LogAttributes['flow.l7.dns.query'], ''), LogAttributes['flow.IP.destination']) AS \"Destination\",\n  coalesce(nullIf(LogAttributes['flow.l4.TCP.destination_port'], ''), LogAttributes['flow.l4.UDP.destination_port']) AS \"Port\",\n  count() AS \"Denied\"\nFROM default.otel_logs\nWHERE ServiceName = 'hubble-export' AND LogAttributes['flow.verdict'] = 'DROPPED'\n  -- the witness gets refused on purpose\n  AND position(Body, 'devworkspace_name=hardening-witness') = 0\n  AND $__timeFilter(Timestamp)\nGROUP BY \"Namespace\", \"Pod\", \"Kind\", \"Destination\", \"Port\"\nORDER BY \"Last\" DESC\nLIMIT 200",
+        "connection": "Local ClickHouse",
+        "source": "Logs",
+        "displayType": "table",
+        "numberFormat": {
+          "output": "number",
+          "mantissa": 0,
+          "thousandSeparated": true
+        },
+        "alternateRowBackground": true,
+        "onClick": {
+          "type": "search",
+          "target": {
+            "mode": "template",
+            "template": "Logs"
+          },
+          "whereTemplate": "ServiceName = 'hubble-export' AND LogAttributes['flow.source.pod_name'] = '{{Pod}}'",
+          "whereLanguage": "sql"
+        }
+      }
     }
   ]
 }
