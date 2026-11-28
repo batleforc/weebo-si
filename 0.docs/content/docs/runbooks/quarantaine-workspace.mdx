@@ -1,0 +1,137 @@
+---
+title: Quarantaine d'un workspace
+description: "Isoler tout de suite un workspace suspect, garder les preuves, couper les accès de son utilisateur, enquêter, puis lever l'isolement ou passer au départ"
+---
+
+Objectif : quand une alerte laisse penser qu'un workspace est compromis, il ne parle plus à personne en moins d'une minute, ce qu'il contenait reste disponible pour l'enquête, et les jetons qu'il a pu voir ne servent plus.
+
+Quatre temps : **isoler** (réseau coupé, preuves gardées), **couper les accès**, **enquêter**, **conclure** (lever l'isolement, ou enchaîner sur le [départ d'un utilisateur](./depart-utilisateur)).
+
+## Ce qui déclenche ce runbook
+
+- L'alerte ntfy **« Workspaces: KubeArmor blocked a process »** : un processus d'un workspace a heurté une règle Block (token du ServiceAccount, `/etc/shadow`, écriture sous `/usr/bin` ou `/usr/sbin`, `net_raw`). Les cas connus et bénins sont déjà filtrés (kubedock qui lit le fichier `namespace`, machine-exec qui essaie le token, le workspace témoin).
+- Une rafale de flux refusés dans l'historique Hubble (voir « Enquêter »).
+- Un signalement : l'utilisateur, ou un fournisseur qui voit passer un de nos jetons.
+
+Une alerte isolée n'est pas forcément une attaque : un outil légitime que les règles n'avaient pas prévu donne la même alerte. Le tableau *KubeArmor → Workspace Blocks: who and what* montre le binaire et la ressource. Un `cat` ou un `curl` sur le token, un binaire sous `/tmp` ou `$HOME`, ou une écriture sous `/usr/bin` : on isole. Un outil connu de l'équipe : on vérifie avec l'utilisateur avant d'isoler.
+
+## Ce qu'il faut savoir avant
+
+- **L'isolement passe par une CiliumClusterwideNetworkPolicy.** Le webhook weebo-si refuse à admin toute CNP dans un namespace de workspace. Une règle `egressDeny`/`ingressDeny` vers `all` l'emporte sur toutes les règles allow du workspace. Testé le 28/11 sur le workspace témoin : DNS, HTTPS et ICMP coupés en moins de 5 s, et tout revient à la levée.
+- **`kubectl exec` marche pendant l'isolement** : il passe par le kubelet, pas par le réseau du pod. On peut donc collecter les preuves après avoir coupé.
+- **Les jetons visibles depuis le workspace** :
+  - le token du ServiceAccount, lié au pod, qui meurt avec lui ;
+  - le token OIDC de l'utilisateur dans `~/.kube/config`, en clair, injecté par le dashboard et valable jusqu'à son expiration ;
+  - le token Forgejo du workspace ;
+  - les PAT et credentials git du namespace ;
+  - tout secret que l'utilisateur a mis dans son home.
+
+  L'isolement les empêche de servir depuis le workspace, pas depuis ailleurs.
+- `KUBECONFIG=0.config/kubeconfig.yaml`. Dans les exemples, la personne est `alice` (namespace `dev-ws-alice`) et le workspace `mon-ws`.
+
+## 1. Isoler et garder les preuves
+
+```bash
+task ws:quarantine NS=dev-ws-alice DW=mon-ws
+```
+
+Le script (`0.task/scripts/ws-quarantine.sh`) :
+
+1. pose la CCNP `quarantine-<devworkspaceId>` (label `weebo.io/quarantine=true`) sur les pods de ce workspace seulement ;
+2. range dans `0.config/quarantine/<ns>-<dw>-<date>/` (ignoré par git), pour chaque conteneur :
+   - le DevWorkspace, les pods, les events et les objets du namespace ;
+   - les processus, les connexions ouvertes (`/proc/net/tcp*`) et les fichiers modifiés depuis 24 h dans `$HOME`, `/tmp` et `/projects` ;
+   - ses logs.
+
+**Vérification** : depuis le workspace, plus rien ne sort.
+
+```bash
+POD=$(kubectl -n dev-ws-alice get pods -l controller.devfile.io/devworkspace_name=mon-ws -o name | head -1)
+kubectl -n dev-ws-alice exec $POD -c tools -- curl -s -o /dev/null -w '%{http_code}\n' --max-time 5 https://pkg.weebo.poc/   # 000
+```
+
+Puis arrêter le workspace : les processus s'arrêtent et le token du ServiceAccount meurt avec le pod. Le PVC reste, et la quarantaine aussi, au cas où quelqu'un le redémarrerait.
+
+```bash
+kubectl -n dev-ws-alice patch dw mon-ws --type merge -p '{"spec":{"started":false}}'
+```
+
+(`STOP=1 task ws:quarantine …` fait les deux d'un coup, après la collecte.)
+
+Pour figer le disque, faire un snapshot Longhorn du PVC, comme à l'étape 2 du [départ d'un utilisateur](./depart-utilisateur#2-pendant-la-conservation--garder-sans-accès).
+
+## 2. Couper les accès de l'utilisateur
+
+Même si l'utilisateur n'y est pour rien, ses jetons ont pu sortir. Dans l'ordre :
+
+1. **Authentik** : supprimer ses sessions et ses jetons. Le token OIDC du kubeconfig ne se renouvelle alors plus. Bloquer le compte seulement si c'est l'utilisateur lui-même qui est suspect.
+
+   ```bash
+   W=$(kubectl -n auth get pod -o name | grep worker | head -1)
+   kubectl -n auth exec $W -c worker -- /vault/vault-env ak shell -c "
+   from authentik.core.models import User, AuthenticatedSession, Token
+   u = User.objects.get(username='alice')
+   print(AuthenticatedSession.objects.filter(user=u).delete(), Token.objects.filter(user=u).delete())
+   "
+   ```
+
+   Un access token déjà émis reste valable jusqu'à son expiration : 1 h pour `kube-admin`, jusqu'à 12 h pour les autres applications (`accessTokenValidity` dans `auth/sub`).
+2. **Forgejo** : révoquer le token du workspace en supprimant son CR, `kubectl -n dev-ws-alice delete forgejoaccesstoken che-workspace`. La disparition du CR révoque le token, comme à l'étape 3 du départ, et l'App `che-user-alice` le recrée avec un nouveau token au prochain sync. Les tokens personnels se révoquent dans *Paramètres → Applications*.
+3. **PAT et credentials git du namespace** (GitHub et autres) : les révoquer **chez le fournisseur**, puis supprimer les Secrets.
+
+   ```bash
+   kubectl -n dev-ws-alice get secret -l controller.devfile.io/scm-personal-access-token=true -o name
+   kubectl -n dev-ws-alice get secret -l controller.devfile.io/git-credential=true -o name
+   ```
+
+4. **Secrets du home** (clés LLM, clés cloud) : les lister à partir des preuves, et demander à l'utilisateur de les révoquer.
+
+## 3. Enquêter
+
+Tout est dans ClickStack, gardé 7 jours.
+
+- **KubeArmor** (dashboard *KubeArmor*, tableau *Workspace Blocks: who and what*) : le binaire, le conteneur et la ressource visée, avec l'heure.
+- **Flux réseau** (logs `hubble-export`) : toutes les connexions qui sortent du namespace, autorisées ou refusées, et les noms DNS demandés.
+
+  ```sql
+  SELECT Timestamp,
+         JSONExtractString(Body,'flow','verdict') AS verdict,
+         JSONExtractString(Body,'flow','Type') AS type,
+         coalesce(nullIf(JSONExtractString(Body,'flow','l7','dns','query'),''),
+                  JSONExtractString(Body,'flow','IP','destination')) AS dst,
+         JSONExtractString(Body,'flow','destination','namespace') AS dst_ns,
+         JSONExtractUInt(Body,'flow','l4','TCP','destination_port') AS port
+  FROM otel_logs
+  WHERE ServiceName = 'hubble-export'
+    AND JSONExtractString(Body,'flow','source','namespace') = 'dev-ws-alice'
+    AND Timestamp > now() - INTERVAL 24 HOUR
+  ORDER BY Timestamp
+  ```
+
+  À chercher : des noms DNS refusés en série (exfiltration par DNS), des IP refusées (tentative de sortie directe), et, avec le profil `internet`, des destinations inhabituelles.
+- **Traefik** : un SNI ou un Host refusé (domain fronting, 421) n'apparaît pas dans Hubble, mais il est dans les logs de Traefik.
+- **Le disque** : redémarrer le workspace **avec la quarantaine posée** pour fouiller le PVC, ou monter le snapshot.
+
+## 4. Conclure
+
+- **Fausse alerte** : lever l'isolement, puis redémarrer. Si l'outil était légitime, l'ajouter aux exceptions du tableau KubeArmor (`dashboards/kubearmor.json`) ou aux règles (`che/hardening/values.yaml`).
+
+  ```bash
+  task ws:release NS=dev-ws-alice DW=mon-ws
+  ```
+
+- **Compromission** : garder le workspace arrêté et isolé, et noter dans le document de durcissement ce qui a été vu et la règle qui a manqué. Si le compte est en cause, enchaîner sur le [départ d'un utilisateur](./depart-utilisateur).
+
+**Vérification après levée** : `kubectl get ccnp -l weebo.io/quarantine=true` ne liste plus ce workspace, et `curl https://pkg.weebo.poc/` répond 200 depuis le workspace.
+
+## Ce qui reste à faire
+
+- La coupure des accès (étape 2) est manuelle. Elle pourrait passer par l'opérateur weebo-si, avec le même cahier des charges que le départ d'un utilisateur.
+- Non vérifié : une connexion déjà établie avant l'isolement est-elle coupée tout de suite ? D'où l'arrêt du workspace juste après la collecte.
+- Pas de honeytoken pour l'instant : un faux secret dans chaque namespace, dont toute utilisation alerterait.
+
+## Test du 28/11/2026 sur le workspace témoin
+
+- **Avant** : DNS résolu, `pkg.weebo.poc` en 200.
+- **`task ws:quarantine`** : CCNP posée, DNS, HTTPS et ICMP coupés. Les preuves ont été collectées par `kubectl exec` pendant l'isolement : processus, sockets, fichiers récents, logs.
+- **`task ws:release`** : CCNP supprimée, `pkg.weebo.poc` revient en 200 en moins de 5 s.

@@ -62,6 +62,16 @@ tasks:
     desc: "Workspace témoin : démarre un vrai DevWorkspace dans dev-ws-batleforc-test et rejoue les interdits (sort 1 si l'un passe)"
     cmds:
       - 0.task/scripts/hardening-witness.sh
+  ws:quarantine:
+    desc: "Isole un workspace (NS=, DW=) : deny réseau total, preuves dans 0.config/quarantine/, STOP=1 pour l'arrêter (runbook quarantaine-workspace)"
+    env: { NS: "{{.NS}}", DW: "{{.DW}}", STOP: "{{.STOP}}" }
+    cmds:
+      - 0.task/scripts/ws-quarantine.sh on
+  ws:release:
+    desc: "Lève l'isolement d'un workspace (NS=, DW=)"
+    env: { NS: "{{.NS}}", DW: "{{.DW}}" }
+    cmds:
+      - 0.task/scripts/ws-quarantine.sh off
   docs:run:
     desc: "Run the current doc (Fumadocs) dev server"
     dir: 0.docs
