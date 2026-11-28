@@ -28,7 +28,7 @@ de team) et `documentation.md` (le User Guide répond au lecteur « dev qui arri
 
 ---
 
-**État au 28/11/2026** : opérateur weebo-si **0.7.0**. Tout ce que ce document appelait « Haute » est en place : KubeArmor en Block, token réservé à che-code, DNS restreint, Traefik filtré par host avec parade au domain fronting, quotas, PSA restricted, identité 1234 en user namespace. Un workspace témoin (`task hardening:witness`, 18 tests) le vérifie à la demande. Le nœud admet 250 pods (Talos `maxPods`), et le dashboard ClickStack « Workspaces & sidecars » suit les sidecars, les refus d'admission et le remplissage du nœud, avec trois alertes ntfy. Ce qui reste : Hubble historisé, posture KubeArmor du namespace, outils de team (V-16, V-17), phases 8 à 10, puis les mesures actives (détection et réponse, voir « Ensuite : les mesures actives »).
+**État au 28/11/2026** : opérateur weebo-si **0.7.0**. Tout ce que ce document appelait « Haute » est en place : KubeArmor en Block, token réservé à che-code, DNS restreint, Traefik filtré par host avec parade au domain fronting, quotas, PSA restricted, identité 1234 en user namespace. Un workspace témoin (`task hardening:witness`, 18 tests) le vérifie à la demande. Le nœud admet 250 pods (Talos `maxPods`), et le dashboard ClickStack « Workspaces & sidecars » suit les sidecars, les refus d'admission et le remplissage du nœud, avec trois alertes ntfy. Flux Hubble des workspaces historisés dans ClickStack (`hubble-export`). Ce qui reste : posture KubeArmor du namespace, outils de team (V-16, V-17), phases 8 à 10, puis les mesures actives (détection et réponse, voir « Ensuite : les mesures actives »).
 
 Relevé live du 23/11/2026 : opérateur weebo-si 0.5.0, WeeboSiConfig `cluster` (génération 17), team `weebo`, user `batleforc`. Le workspace `weebo-dotfiles-che-owjk` était arrêté au moment du relevé. Cluster mono-nœud, un choix assumé (voir la section dédiée).
 
@@ -220,6 +220,17 @@ Les phases sont dans l'ordre où les faire. On voit d'abord, on retire ensuite c
 **Comment** : Exporter les flux Hubble, en filtrant sur le label `hardening.weebo.io/workspace-namespace` pour limiter le volume.
 
 **Vérif** : On retrouve les flux de la veille vers `traefik:8443`, avec le SNI ou le host.
+
+**Fait (28/11)** : Deployment `hubble-export` (chart monitoring). Il suit hubble-relay (`hubble observe --follow`, CLI de l'image de l'agent Cilium) pour les flux qui sortent d'un namespace de workspace, et écrit une ligne JSON par flux. otel-node les envoie déjà dans ClickStack avec les autres logs de conteneurs (`otel_logs`, 7 jours). Aucun changement de Cilium. Gardés : les policy verdicts (une ligne par connexion, autorisée ou refusée, avec IP et port) et le L7 DNS (nom demandé, refus). Absent : un SNI ou un Host refusé par le proxy L7 de Traefik, qui ne produit pas de flux Hubble (les 421 sont dans les logs de Traefik). Volume mesuré : ~0,5 ligne/s pour un workspace, ~3,9 Ko par ligne. Requête type :
+
+```sql
+SELECT Timestamp, JSONExtractString(Body,'flow','source','namespace') ns,
+       JSONExtractString(Body,'flow','verdict') verdict,
+       coalesce(nullIf(JSONExtractString(Body,'flow','l7','dns','query'),''),
+                JSONExtractString(Body,'flow','IP','destination')) dst
+FROM otel_logs WHERE ServiceName = 'hubble-export' AND verdict = 'DROPPED'
+ORDER BY Timestamp DESC
+```
 
 #### Fiabiliser le webhook weebo-si
 
