@@ -476,6 +476,10 @@ config:
                     - path: /checode/checode-linux-libc/ubi9/node
                     - path: /checode/checode-linux-libc/ubi8/node
                     - path: /checode/checode-linux-musl/node
+                    # che-code-sshd's machine-exec exits (fatal) when it
+                    # cannot read `namespace`; che-code's own survives.
+                    - path: /sshd/ubi9/machine-exec
+                    - path: /sshd/ubi8/machine-exec
                   action: Allow
                 - dir: /run/secrets/kubernetes.io/serviceaccount/
                   recursive: true
