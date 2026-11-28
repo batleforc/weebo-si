@@ -1,0 +1,64 @@
+{{- if .Values.hubbleExport.enabled -}}
+---
+# Flow history for the workspace namespaces. Hubble's ring buffer holds
+# ~13 s here, useless to investigate an egress after the fact. This pod
+# follows hubble-relay and prints each flow as one JSON line: otel-node
+# already ships every container log to ClickStack (otel_logs, 7-day TTL), so
+# the history needs no Cilium change (its values go through Pulumi) and no
+# new pipeline. Query it with JSONExtract on Body, ServiceName hubble-export.
+#
+# Kept: policy verdicts (one per new connection, allowed or denied, with IP
+# and port) and L7 (DNS: the queried name and REFUSED answers). Not visible
+# in Hubble: an SNI or Host refused by the L7 proxy on Traefik 8443/8000
+# (Traefik's own logs show those, 421 on fronting).
+#
+# A restart loses the flows of its own downtime: the follow resumes from now.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: hubble-export
+  namespace: {{ .Release.Namespace }}
+  labels:
+    app.kubernetes.io/name: hubble-export
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: hubble-export
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: hubble-export
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65534
+        runAsGroup: 65534
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: hubble
+          image: {{ .Values.hubbleExport.image | quote }}
+          command:
+            - hubble
+            - observe
+            - --server={{ .Values.hubbleExport.relay }}
+            - --follow
+            - --output=jsonpb
+            - --from-label={{ .Values.hubbleExport.fromLabel }}
+            - --type=policy-verdict
+            - --type=l7
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              memory: 128Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+{{- end }}

@@ -273,6 +273,17 @@ otel:
       # renovate: datasource=docker depName=otel/opentelemetry-collector-k8s
       tag: "0.165.0"
 
+hubbleExport:
+  enabled: true
+  # The hubble CLI ships in the Cilium agent image, already on the node; keep
+  # it on the version 1.pulu-init installs (cilium-values.yaml, main.go).
+  # quay.io/cilium/hubble has no tag for recent CLI releases.
+  image: "quay.io/cilium/cilium:v1.19.10@sha256:e86fb55fa703ada191fbd4489513daa19674952c8c3c4985dc3c77ce51ac4f27"
+  relay: hubble-relay.kube-system.svc:80
+  # Flows leaving a pod of a workspace namespace (the label the hardening
+  # operator puts on them), kubedock pods included.
+  fromLabel: "k8s:io.cilium.k8s.namespace.labels.hardening.weebo.io/workspace-namespace=true"
+
 obi:
   enabled: true
   # renovate: datasource=helm depName=opentelemetry-ebpf-instrumentation registryUrl=https://open-telemetry.github.io/opentelemetry-helm-charts
