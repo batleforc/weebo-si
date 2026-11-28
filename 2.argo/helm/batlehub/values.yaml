@@ -339,15 +339,13 @@ batlehub:
   # no database. It is the way to check a change to these lists before it is
   # syncced -- the release ships the server binary as an asset.)
   #
-  # pypi, maven and vsx are plain proxies (`mode` left at its default) and
-  # refuse publishes.
+  # vsx is a plain proxy (`mode` left at its default) and refuses publishes.
   #
-  #
-  # npm, cargo and go are `hybrid`: what is published here is served first,
-  # anything else falls through to the public upstream, so the same URL both
-  # caches and hosts. Hybrid REQUIRES `upstreams` (and `index_url` for cargo),
-  # which is why those three spell theirs out; the values are the defaults the
-  # proxy mode was already using.
+  # npm, cargo, go, pypi and maven are `hybrid`: what is published here is
+  # served first, anything else falls through to the public upstream, so the
+  # same URL both caches and hosts. Hybrid REQUIRES `upstreams` (and
+  # `index_url` for cargo), which is why those five spell theirs out; the
+  # values are the defaults the proxy mode was already using.
   #
   # Nothing in `rbac` opens publishing, and nothing has to: on a local or
   # hybrid registry batlehub itself grants `role:user` releases:publish,
@@ -372,15 +370,20 @@ batlehub:
       mode: hybrid
       upstreams:
         - https://registry.npmjs.org
+      # upstreams:read lets `batlehub-cli setup` see what each registry
+      # proxies, which it needs to write mise's url_replacements (GitHub
+      # releases, the dist trees). Every upstream here is a public host.
       rbac: &readRbac
         anonymous:
           - releases:read
           - releases:list
           - source:read
+          - upstreams:read
         user:
           - releases:read
           - releases:list
           - source:read
+          - upstreams:read
           - catalogue:browse
         admin:
           - "*"
@@ -405,10 +408,16 @@ batlehub:
       rules: *ageGate
     - type: pypi
       name: pypi
+      mode: hybrid
+      upstreams:
+        - https://pypi.org
       rbac: *readRbac
       rules: *ageGate
     - type: maven
       name: maven
+      mode: hybrid
+      upstreams:
+        - https://repo1.maven.org/maven2
       rbac: *readRbac
       rules: *ageGate
     # VS Code extensions, proxied from open-vsx.org: Che's extension gallery
