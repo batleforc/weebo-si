@@ -28,7 +28,7 @@ de team) et `documentation.md` (le User Guide répond au lecteur « dev qui arri
 
 ---
 
-**État au 28/11/2026** : opérateur weebo-si **0.7.0**. Tout ce que ce document appelait « Haute » est en place : KubeArmor en Block, token réservé à che-code, DNS restreint, Traefik filtré par host avec parade au domain fronting, quotas, PSA restricted, identité 1234 en user namespace. Un workspace témoin (`task hardening:witness`, 18 tests) le vérifie à la demande. Le nœud admet 250 pods (Talos `maxPods`), et le dashboard ClickStack « Workspaces & sidecars » suit les sidecars, les refus d'admission et le remplissage du nœud, avec trois alertes ntfy. Flux Hubble des workspaces historisés dans ClickStack (`hubble-export`). Ce qui reste : posture KubeArmor du namespace, outils de team (V-16, V-17), phases 8 à 10, puis les mesures actives (détection et réponse, voir « Ensuite : les mesures actives »).
+**État au 28/11/2026** : opérateur weebo-si **0.7.0**. Tout ce que ce document appelait « Haute » est en place : KubeArmor en Block, token réservé à che-code, DNS restreint, Traefik filtré par host avec parade au domain fronting, quotas, PSA restricted, identité 1234 en user namespace. Un workspace témoin (`task hardening:witness`, 18 tests) le vérifie à la demande. Le nœud admet 250 pods (Talos `maxPods`), et le dashboard ClickStack « Workspaces & sidecars » suit les sidecars, les refus d'admission et le remplissage du nœud, avec trois alertes ntfy. Flux Hubble des workspaces historisés dans ClickStack (`hubble-export`). Ce qui reste : posture KubeArmor du namespace, phases 9 et 10 (les phases 7 et 8 attendent le platform engineering), puis les mesures actives (détection et réponse, voir « Ensuite : les mesures actives »).
 
 Relevé live du 23/11/2026 : opérateur weebo-si 0.5.0, WeeboSiConfig `cluster` (génération 17), team `weebo`, user `batleforc`. Le workspace `weebo-dotfiles-che-owjk` était arrêté au moment du relevé. Cluster mono-nœud, un choix assumé (voir la section dédiée).
 
@@ -147,7 +147,7 @@ Tableau refait le 28/11 : les lignes réglées sont passées dans « Réglé » 
 | Priorité | Constat | Correction |
 |---|---|---|
 | Moyenne | La posture KubeArmor du namespace reste en Audit : une opération qu'aucune règle ne vise passe. L'Allow sur `/` (anti-bruit) la rend de fait permissive pour les fichiers. | Passer en Block exigerait une liste blanche complète par image : pas prévu (phase 6). |
-| Moyenne | Une extension VS Code tourne sous le Node de che-code et garde donc le token. Les autres éditeurs maison (herdr, orca, chemuxer, code-server, sshd, web-terminal) n'ont pas été testés sous la règle token. | Liste d'extensions autorisées (`extensions.allowed`). Lancer le témoin avec chaque éditeur, et ajouter leur binaire au `fromSource` s'il en a besoin. |
+| Moyenne | Une extension VS Code tourne sous le Node de che-code et garde donc le token. | Liste d'extensions autorisées (`extensions.allowed`). |
 | Moyenne | Le webhook weebo-si n'a qu'une réplique (`failurePolicy: Fail`). | Accepté pour le lab (mono-nœud). Le témoin vérifie après coup que les interdits tiennent. |
 | Accepté | Cluster mono-nœud : un seul etcd, Longhorn à 1 réplique, plateforme et workspaces sur le même noyau. | Faiblesses assumées. Documenter le passage au multi-nœud. |
 | Fonctionnel | Aucun outillage partagé par team (BuildKit, Android). | `teamTools` après V-16 (BuildKit) et V-17 (`/dev/kvm`). |
@@ -157,6 +157,16 @@ Tableau refait le 28/11 : les lignes réglées sont passées dans « Réglé » 
 **Réglé (23/11 → 28/11)** : KubeArmor en Block (règles), token réservé à che-code, bruit de posture KubeArmor coupé (Allow `/`), Traefik filtré par host avec parade au domain fronting, DNS restreint, `open` réservé à l'admin (RFC 0021), quotas, PSA `restricted`, UID 1234 + user namespace par pod (RFC 0018), entrée ghcr directe retirée d'imagePolicy, configuration des gestionnaires de paquets (env), RoleBindings legacy et 68 Secrets TLS orphelins supprimés (cert-manager pose désormais un ownerRef, le Secret part avec son Ingress), nœud à 250 pods, flux Hubble historisés (`hubble-export`), kubedock sur le token utilisateur (WeeboDevImage #216 à #218, validé le 28/11).
 
 **Fait (28/11)** : WeeboDevImage #216, mergée. `/etc/passwd`, `group`, `subuid` et `subgid` sont en `root:root 0644` dans toutes les images, sans réécriture au démarrage. Avant, ils étaient en `664 root:0` : seul le gid 1234 imposé par pod-identity tenait le dev hors du groupe 0. Le témoin le vérifie (W-18). kubedock passe sur le kubeconfig de l'utilisateur. Premier essai depuis le dashboard : ce kubeconfig pointe vers le `ca.crt` du ServiceAccount, que la règle token bloque aussi (même répertoire horodaté, impossible à isoler). Le `kubectl` de tools était cassé de la même façon. WeeboDevImage #217 réécrit ce chemin vers le bundle CA de Che (`ca-certs-merged`, qui contient la CA du cluster) et ajoute un template de pod conforme à PSA `restricted` pour kubedock. Validé le 28/11 après #217 et #218 (droits de `/etc/kubedock`), dans un workspace démarré depuis le dashboard et sans retouche : `kubectl` répond dans tools, et un conteneur lancé via l'API Docker de kubedock tourne en uid 1234, puis est supprimé. Reste une alerte Block bénigne par démarrage de kubedock : il lit toujours le fichier `namespace` du ServiceAccount, à filtrer dans les futures alertes.
+
+**Éditeurs maison sous la règle token (28/11)** : `EDITOR=<fichier> task hardening:witness` monte l'éditeur comme le dashboard (DWT + `contributions`), relève les Block KubeArmor pendant son démarrage et vérifie son endpoint principal (W-20). Image : che-min-mise.
+
+| Éditeur | Résultat |
+|---|---|
+| herdr, orca, web-terminal | OK : 19 tests PASS, aucun Block au démarrage. |
+| che-code (fast) | OK. Un seul Block, connu : machine-exec sur `namespace`. |
+| chemuxer | Ne démarre pas, sans lien avec le durcissement : sa commande source `~/.nvm/nvm.sh` et lance `node`, absents de che-min-mise. Ne marche qu'avec une image UDI. |
+| code-server | Ne démarre pas, sans lien avec le durcissement : son `entrypoint-volume.sh` teste `command -v npm &> /dev/null`, toujours vrai sous dash (`&>` = arrière-plan), puis lance un `node` absent du PATH. |
+| sshd | Le workspace démarre (lentement) mais sshd ne tourne pas : course entre le postStart de `tools` et le remplissage de `/sshd` par le conteneur page (`/sshd/sshd.start: not found`). Lancé à la main, sshd écoute sur 2022. **Impact du durcissement** : son machine-exec (`/sshd/ubi9/machine-exec`) meurt (fatal) sur la lecture de `namespace`, contrairement à celui de che-code. **Décision du 28/11** : ajouté au `fromSource` de la règle token (`/sshd/ubi{8,9}/machine-exec`), qui lui donne aussi le token. À revérifier après le sync Argo. |
 
 ### Ensuite : les mesures actives
 
@@ -175,7 +185,7 @@ Le préventif est en place : le workspace ne peut plus faire ce qu'on lui interd
 
 **Trouvé le 28/11 en mettant les alertes en place** :
 - **L'exception `fromSource` du token est contournable.** Le Node de che-code (`/checode/checode-linux-libc/…/node`) est sur le volume du workspace et appartient à l'uid 1234 : n'importe quel processus du workspace peut le remplacer, puis lire le token en se faisant passer pour lui. La portée reste limitée : le token OIDC de l'utilisateur, plus puissant, est déjà en clair dans `~/.kube/config` depuis l'injection du dashboard. **Décision du 28/11** : on l'accepte. La règle du token est une défense en profondeur : elle arrête un script ou un paquet qui lit le token sans viser exprès che-code. Elle n'arrête pas un attaquant qui remplace le Node. Un Block en écriture sur `/checode` est écarté pour l'instant.
-- machine-exec (terminal de Che) essaie de lire le token à chaque démarrage et reçoit EACCES. Les terminaux marchent quand même.
+- machine-exec (terminal de Che) lit le fichier `namespace` du ServiceAccount à chaque démarrage et reçoit EACCES (même répertoire que le token). Avec che-code, les terminaux marchent quand même.
 
 ## Pour aller plus loin
 
@@ -463,6 +473,8 @@ ORDER BY Timestamp DESC
 
 ### Phase 7 · Outils de team et sidecars
 
+**Reporté (28/11)** : attend l'arrivée du platform engineering. Rien à lancer d'ici là.
+
 > C'est une feature qui manque à weebo-si. Certains outils ne peuvent pas tourner dans un workspace durci : BuildKit veut des privilèges, un émulateur Android veut `/dev/kvm`. Ceux-là sortent dans un namespace de team, démarrés à la demande. Tous les autres restent des sidecars dans le pod du workspace et y héritent de tout son durcissement. La première étape fixe la frontière entre les deux.
 
 #### Outil de team ou sidecar : la règle
@@ -562,6 +574,8 @@ ORDER BY Timestamp DESC
 **3** : Les émulateurs Android, quand le dev mobile démarre.
 
 ### Phase 8 · Expérience développeur : devfiles et User Guide
+
+**Reporté (28/11)** : attend l'arrivée du platform engineering. Rien à lancer d'ici là.
 
 > Le durcissement ne tient que si les développeurs ne cherchent pas à le contourner. Il faut un chemin facile pour obtenir un bon devfile, une alerte quand il vieillit, et une doc qui explique les règles avant qu'on les découvre en se cognant dedans.
 
