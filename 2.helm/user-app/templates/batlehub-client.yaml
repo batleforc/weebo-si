@@ -1,13 +1,10 @@
 {{- with .Values.batlehub.server }}
-{{- $host := (urlParse .).host }}
-# Package configuration for every workspace container, as env vars: the
-# DevWorkspace automount, no file in $HOME to shadow and nothing to run at
-# start. Workspaces resolve no public registry (weebo-net-base, DNS), so
-# each client is pointed at its BatleHub registry, <name>.<server host>
-# (names from 2.argo/helm/batlehub/values.yaml, batlehub.registries). An env
-# var beats the user's config file; a flag (`pip install -i`) still beats it.
-# Not here: cargo (no sparse index found on cargo.<host>) and maven (no env
-# var, settings.xml only).
+# Where the workspace's package managers get their configuration from:
+# `batlehub-cli setup apply` (che-min-mise ships the CLI) writes each
+# client's file from this server's registry list. No client env var here:
+# one set by the platform makes the CLI skip that client as a conflict.
+# MISE_URL_REPLACEMENTS (Che-wide, 2.argo/helm/che/sub/values.yaml) stays:
+# mise needs it to install the CLI itself.
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -20,11 +17,6 @@ metadata:
     controller.devfile.io/mount-as: env
 data:
   BATLEHUB_SERVER: {{ . | quote }}
-  NPM_CONFIG_REGISTRY: "https://npm.{{ $host }}/"
-  PIP_INDEX_URL: "https://pypi.{{ $host }}/simple/"
-  UV_DEFAULT_INDEX: "https://pypi.{{ $host }}/simple/"
-  # The sum.golang.org checks go through BatleHub's sumdb relay as well.
-  GOPROXY: "https://go.{{ $host }}"
   {{- if $.Values.batlehub.setupApply }}
   BATLEHUB_SETUP_APPLY: "true"
   {{- end }}
