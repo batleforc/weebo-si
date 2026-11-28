@@ -10,7 +10,8 @@ Quatre temps : **isoler** (réseau coupé, preuves gardées), **couper les accè
 ## Ce qui déclenche ce runbook
 
 - L'alerte ntfy **« Workspaces: KubeArmor blocked a process »** : un processus d'un workspace a heurté une règle Block (token du ServiceAccount, `/etc/shadow`, écriture sous `/usr/bin` ou `/usr/sbin`, `net_raw`). Les cas connus et bénins sont déjà filtrés (kubedock qui lit le fichier `namespace`, machine-exec qui essaie le token, le workspace témoin).
-- Une rafale de flux refusés dans l'historique Hubble (voir « Enquêter »).
+- L'alerte **« Workspaces: burst of denied flows »** : plus de 20 flux refusés en 5 min pour un pod de workspace. Le tableau *Workspaces & sidecars → Denied flows* donne les noms DNS ou les IP visés.
+- L'alerte **« Workspaces: honeytoken used »** (priorité 5) : le faux `FORGEJO_ADMIN_TOKEN` que porte chaque workspace a servi. L'environnement d'un workspace a fui, il n'y a pas de fausse alerte possible. Le tableau *Honeytoken* donne l'heure, l'IP, la requête et le user-agent. Depuis l'intérieur du cluster, l'IP est celle du proxy de Cilium : chercher dans `hubble-export` le pod qui a ouvert une connexion vers Traefik à cette seconde. On ne sait pas quel workspace a fui : isoler celui qu'on identifie, et traiter le token leurre comme compromis (`kubectl -n forgejo delete forgejoaccesstoken honeytoken`, qu'Argo CD recrée avec un nouveau token).
 - Un signalement : l'utilisateur, ou un fournisseur qui voit passer un de nos jetons.
 
 Une alerte isolée n'est pas forcément une attaque : un outil légitime que les règles n'avaient pas prévu donne la même alerte. Le tableau *KubeArmor → Workspace Blocks: who and what* montre le binaire et la ressource. Un `cat` ou un `curl` sur le token, un binaire sous `/tmp` ou `$HOME`, ou une écriture sous `/usr/bin` : on isole. Un outil connu de l'équipe : on vérifie avec l'utilisateur avant d'isoler.
@@ -128,7 +129,6 @@ Tout est dans ClickStack, gardé 7 jours.
 
 - La coupure des accès (étape 2) est manuelle. Elle pourrait passer par l'opérateur weebo-si, avec le même cahier des charges que le départ d'un utilisateur.
 - Non vérifié : une connexion déjà établie avant l'isolement est-elle coupée tout de suite ? D'où l'arrêt du workspace juste après la collecte.
-- Pas de honeytoken pour l'instant : un faux secret dans chaque namespace, dont toute utilisation alerterait.
 
 ## Test du 28/11/2026 sur le workspace témoin
 
