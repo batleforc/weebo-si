@@ -200,6 +200,7 @@ clickstack:
     # reason to: something read a workspace's environment and tried it.
     - dashboard: Workspaces & sidecars
       tile: honeytoken
+      requires: honeytoken
       name: "Workspaces: honeytoken used"
       message: "The decoy FORGEJO_ADMIN_TOKEN was used: a workspace environment leaked. See Workspaces & sidecars → Honeytoken, then the quarantine runbook."
       interval: 5m
@@ -304,7 +305,10 @@ otel:
       tag: "0.165.0"
 
 # Decoy Forgejo token in every workspace (templates/honeytoken.yaml); the
-# account and token come from the forgejo chart, operator.honeytoken.
+# account and token come from the forgejo chart, operator.honeytoken. Off:
+# no Secret in the workspaces and no alert (`requires: honeytoken`); the
+# dashboard tiles stay, at 0. Turn operator.honeytoken off in the forgejo
+# chart as well, or the decoy account stays.
 honeytoken:
   enabled: true
   sourceNamespace: forgejo

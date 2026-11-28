@@ -252,12 +252,20 @@ spec:
               ENABLED: true
               PROTOCOL: smtp+starttls
             {{- end }}
+            # Every request comes through Traefik (pod CIDR, as in
+            # 2.argo/helm/batlehub/values.yaml): believe its X-Forwarded-For,
+            # so logs show the real client (a workspace pod), not Traefik.
+            security:
+              REVERSE_PROXY_TRUSTED_PROXIES: "10.245.0.0/16,fd00:10:245::/56"
+              REVERSE_PROXY_LIMIT: 1
+            {{- if .Values.operator.honeytoken.enabled }}
             # The access log names the user of every request ({{ "{{" }}.Identity{{ "}}" }} in
             # the default template), which the router log does not: the
-            # honeytoken alert (monitoring chart) needs it. Console, so
-            # otel-node ships it with the rest.
+            # honeytoken alert (monitoring chart) needs it, and goes with it.
+            # Console, so otel-node ships it with the rest.
             log:
               LOGGER_ACCESS_MODE: console
+            {{- end }}
             # In Postgres rather than the chart's `memory`: every theme change
             # restarts the pod, and memory sessions would sign everyone out.
             session:

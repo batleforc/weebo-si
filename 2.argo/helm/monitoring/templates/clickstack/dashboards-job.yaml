@@ -74,9 +74,17 @@ spec:
             # Helm's quoting untouched.
             - name: DELETE_NAMES
               value: {{ .Values.clickstack.dashboards.delete | default list | toJson | quote }}
-            # Alerts on the managed dashboards' tiles, sent to ntfy.
+            # Alerts on the managed dashboards' tiles, sent to ntfy. An alert
+            # with `requires: <key>` is left out while .Values.<key>.enabled is
+            # false, and the Job then removes it from its tile.
+            {{- $alerts := list }}
+            {{- range .Values.clickstack.alerts | default list }}
+            {{- if or (not .requires) (index $.Values .requires "enabled") }}
+            {{- $alerts = append $alerts (omit . "requires") }}
+            {{- end }}
+            {{- end }}
             - name: ALERTS
-              value: {{ .Values.clickstack.alerts | default list | toJson | quote }}
+              value: {{ $alerts | toJson | quote }}
             - name: NTFY_URL
               valueFrom:
                 secretKeyRef:

@@ -272,7 +272,9 @@ operator:
   enabled: true
   # Decoy account and token handed to every workspace as FORGEJO_ADMIN_TOKEN
   # (templates/operator/honeytoken.yaml; distributed and alerted on by the
-  # monitoring chart). A plausible service-account name on purpose.
+  # monitoring chart, honeytoken.enabled there). A plausible service-account
+  # name on purpose. Off: no decoy account (the CR's deletionPolicy deletes
+  # it) and no Forgejo access log. Turn the monitoring side off as well.
   honeytoken:
     enabled: true
     username: ci-deploy
