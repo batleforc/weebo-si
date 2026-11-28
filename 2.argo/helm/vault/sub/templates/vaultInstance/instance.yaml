@@ -30,8 +30,10 @@ spec:
   # forces you to expose your Service on a NodePort
   serviceType: ClusterIP
 
-  # Request an Ingress controller with the default configuration
-  ingress: # # Specify Ingress object annotations here, if TLS is enabled (which is by default)
+  # No operator-managed Ingress: ingress-http.yaml and ingress-https.yaml carry
+  # the Traefik routes. A bare `ingress:` renders as null, which the CRD rejects.
+  # ingress:
+  # # Specify Ingress object annotations here, if TLS is enabled (which is by default)
 
   # # the operator will add NGINX, Traefik and HAProxy Ingress compatible annotations
   # # to support TLS backends

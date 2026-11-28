@@ -20,10 +20,10 @@ on:
       - ".github/pages/**"
   workflow_dispatch:
 
+# Pages write and the OIDC token only for the deploy job: build runs yarn install
+# and third-party code, it gets read-only scopes.
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
   group: pages
@@ -32,10 +32,14 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: read # configure-pages reads the Pages settings
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           # L'archive est construite dans un worktree sur le tag v2.0.0: sans
           # l'historique complet, ce tag n'existe pas dans le clone.
           fetch-depth: 0
@@ -69,6 +73,9 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     needs: build
     runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
     name: Deploy
     steps:
       - name: Deploy to GitHub Pages

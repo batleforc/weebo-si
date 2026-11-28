@@ -510,7 +510,7 @@
   "508": "authentication/index.mdx",
   "509": "10. Exploitation",
   "510": "components",
-  "511": "tls",
+  "511": "with",
   "512": "hook",
   "513": "spaces/values.yaml",
   "514": "argo-admin",
@@ -549,7 +549,7 @@
   "547": "Protocole de test",
   "548": "ciliumNetworkPolicies",
   "549": "caSecret",
-  "550": "leaves",
+  "550": "comment",
   "551": "chart",
   "552": "extension-batlehub-eggs.js",
   "553": "chart",
@@ -595,5 +595,6 @@
   "593": "cilium",
   "594": "env",
   "595": "docs:authflow",
-  "596": "docs:legacy:run"
+  "596": "docs:legacy:run",
+  "597": "podSecurityContext"
 }

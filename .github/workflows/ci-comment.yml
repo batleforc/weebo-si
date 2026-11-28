@@ -1,0 +1,43 @@
+# Poste la synthese de ci.yml en un seul commentaire de PR, mis a jour a chaque push.
+# Separe de ci.yml parce que ci.yml tourne en lecture seule sur les PR de fork :
+# ce workflow-ci a le droit d'ecrire, mais ne lit que l'artefact ci-summary,
+# jamais le code de la PR. L'artefact vient d'une PR, donc il n'est pas fiable :
+# le numero de PR doit etre un entier et designer la PR dont le head est le
+# commit du run, sinon une PR pourrait commenter sur une autre.
+name: CI comment
+
+on:
+  workflow_run: # zizmor: ignore[dangerous-triggers] -- no checkout, the artifact is validated below
+    workflows: [CI]
+    types: [completed]
+
+permissions: {}
+
+jobs:
+  comment:
+    if: ${{ github.event.workflow_run.event == 'pull_request' }}
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      pull-requests: write
+    steps:
+      - name: Post or update the summary comment
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          # No artifact: the run was cancelled before the summary job.
+          gh run download "$RUN_ID" -n ci-summary -D summary || exit 0
+          pr=$(head -c 16 summary/pr | tr -d '[:space:]')
+          [[ "$pr" =~ ^[0-9]+$ ]] || { echo "::error::invalid PR number"; exit 1; }
+          [ "$(gh pr view "$pr" --json headRefOid -q .headRefOid)" = "$HEAD_SHA" ] \
+            || { echo "PR #$pr no longer points at $HEAD_SHA (newer push or forged number): skip"; exit 0; }
+          id=$(gh api "repos/$GH_REPO/issues/$pr/comments" --paginate \
+            -q '[.[] | select(.user.login == "github-actions[bot]" and (.body | startswith("<!-- weebo-si-ci -->")))][0].id // empty')
+          if [ -n "$id" ]; then
+            gh api -X PATCH "repos/$GH_REPO/issues/comments/$id" -F body=@summary/comment.md >/dev/null
+          else
+            gh api "repos/$GH_REPO/issues/$pr/comments" -F body=@summary/comment.md >/dev/null
+          fi

@@ -1,6 +1,10 @@
 # Proposition de CI pour weebo-si
 
-Proposition du 2026-11-21. Rien n'est en place. Le but : qu'une PR (la
+Proposition du 2026-11-21. **Phase 1 en place le 2026-11-28** :
+`.github/workflows/ci.yml` (render, schema, docs, code, hygiene, synthèse) et
+`ci-comment.yml` (le commentaire de PR), tout en avertissement. Reste de la
+phase 1 non fait : CRD du rendu converties en schémas, contrôle des
+commentaires `# renovate:`, page de doc par Application, en-tête des RFC. Le but : qu'une PR (la
 tienne ou celle de Renovate) ne puisse pas partir en prod sans qu'on sache ce
 qu'elle change, en particulier sur le réseau et les habilitations.
 
