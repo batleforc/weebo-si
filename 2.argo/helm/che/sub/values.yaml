@@ -98,17 +98,19 @@ che:
       - NODE_EXTRA_CA_CERTS # Node.js, npm
     extraEnv:
       # mise's HTTP client rewrites every URL through these rules before
-      # sending, its hardcoded mise-versions.jdx.dev included, so its version
-      # lists come from batlehub (2.argo/helm/batlehub/values.yaml, the
-      # mise-versions registry) on the public pkg.weebo.poc name. A plain key
-      # matches anywhere in the URL; the first rule that changes it wins. The
-      # three `generic` dist mirrors go here too, once mise's go/helm/kubectl
-      # downloads are moved over:
-      #   "https://dl.google.com/go/": "https://pkg.weebo.poc/proxy/go-dist/generic/"
-      #   "https://get.helm.sh/":      "https://pkg.weebo.poc/proxy/helm-dist/generic/"
-      #   "https://dl.k8s.io/":        "https://pkg.weebo.poc/proxy/k8s-dist/generic/"
+      # sending (crates/mise-util/src/http.rs, apply_url_replacements), its
+      # hardcoded hosts included, so tools come from batlehub
+      # (2.argo/helm/batlehub/values.yaml) on the pkg.weebo.poc names: GitHub
+      # API, releases, archives and raw files (the github, aqua and ubi
+      # backends), npm, crates, open-vsx, the go/helm/k8s dist trees and the
+      # version lists. Generated, not hand-written: in a workspace,
+      #   env -u MISE_URL_REPLACEMENTS batlehub-cli setup apply --only mise
+      # prints them from the server's registry list (needs `upstreams:read`);
+      # regenerate when a registry is added or renamed.
       MISE_URL_REPLACEMENTS: >-
-        {"https://mise-versions.jdx.dev/": "https://pkg.weebo.poc/proxy/mise-versions/generic/"}
+        {"regex:^https://api\\.github\\.com/repos/(.+)": "https://github.pkg.weebo.poc/$1", "regex:^https://github\\.com/([^/]+)/([^/]+)/releases/download/([^/]+)/(.+)": "https://github.pkg.weebo.poc/$1/$2/releases/download/$3/$4", "regex:^https://github\\.com/([^/]+)/([^/]+)/archive/(?:refs/tags/)?(.+?)\\.tar\\.gz": "https://github.pkg.weebo.poc/$1/$2/tarball/$3", "regex:^https://codeload\\.github\\.com/([^/]+)/([^/]+)/tar\\.gz/(?:refs/tags/)?(.+)": "https://github.pkg.weebo.poc/$1/$2/tarball/$3", "regex:^https://github\\.com/([^/]+)/([^/]+)/archive/(?:refs/tags/)?(.+?)\\.zip": "https://github.pkg.weebo.poc/$1/$2/zipball/$3", "regex:^https://raw\\.githubusercontent\\.com/([^/]+)/([^/]+)/([^/]+)/(.+)": "https://github.pkg.weebo.poc/$1/$2/raw/$3/$4", "regex:^https://registry\\.npmjs\\.org/(.+)": "https://npm.pkg.weebo.poc/$1", "regex:^https://static\\.crates\\.io/crates/([^/]+)/([^/]+)/.+\\.crate": "https://cargo.pkg.weebo.poc/$1/$2/download", "regex:^https://open-vsx\\.org/api/([^/]+)/([^/]+)/([^/]+)/file/.+\\.vsix$": "https://vsx.pkg.weebo.poc/$1.$2/$3/vsix", "regex:^https://dl\\.google\\.com/go/(.+)": "https://go-dist.pkg.weebo.poc/generic/$1", "regex:^https://get\\.helm\\.sh/(.+)": "https://helm-dist.pkg.weebo.poc/generic/$1", "regex:^https://dl\\.k8s\\.io/(.+)": "https://k8s-dist.pkg.weebo.poc/generic/$1", "regex:^https://mise-versions\\.jdx\\.dev/(.+)": "https://mise-versions.pkg.weebo.poc/generic/$1"}
+      # mise's node downloads (settings.node.mirror_url), from the same output.
+      MISE_NODE_MIRROR_URL: https://node.pkg.weebo.poc/nodedist/
   # OIDC client the Che gateway authenticates against. Only the client secret
   # is sensitive: it stays in mv/eclipse-che/auth and reaches the CheCluster by
   # Secret name (see templates/oauth-secret.yaml). The client id and secret

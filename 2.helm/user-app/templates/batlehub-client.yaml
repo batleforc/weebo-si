@@ -6,8 +6,9 @@
 # each client is pointed at its BatleHub registry, <name>.<server host>
 # (names from 2.argo/helm/batlehub/values.yaml, batlehub.registries). An env
 # var beats the user's config file; a flag (`pip install -i`) still beats it.
-# Not here: cargo (no sparse index found on cargo.<host>) and maven (no env
-# var, settings.xml only).
+# The URLs are the ones `batlehub-cli setup apply` / `setup env` print for
+# this server. mise's url_replacements live with the Che-wide env
+# (2.argo/helm/che/sub/values.yaml, workspaceTrust.extraEnv).
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -25,7 +26,68 @@ data:
   UV_DEFAULT_INDEX: "https://pypi.{{ $host }}/simple/"
   # The sum.golang.org checks go through BatleHub's sumdb relay as well.
   GOPROXY: "https://go.{{ $host }}"
+  RUSTUP_DIST_SERVER: "https://rustup.{{ $host }}/rustup"
+  RUSTUP_UPDATE_ROOT: "https://rustup.{{ $host }}/rustup/rustup"
+  # Node downloads, under each version manager's own name.
+  NODEJS_ORG_MIRROR: "https://node.{{ $host }}/nodedist"
+  NVM_NODEJS_ORG_MIRROR: "https://node.{{ $host }}/nodedist"
+  FNM_NODE_DIST_MIRROR: "https://node.{{ $host }}/nodedist"
+  N_NODE_MIRROR: "https://node.{{ $host }}/nodedist"
+  # Maven has no env var for a mirror: MAVEN_ARGS (Maven 3.9+) hands every
+  # run the global settings mounted below. ~/.m2/settings.xml still merges on
+  # top of it.
+  MAVEN_ARGS: "--global-settings /etc/batlehub/maven/settings.xml"
   {{- if $.Values.batlehub.setupApply }}
   BATLEHUB_SETUP_APPLY: "true"
   {{- end }}
+---
+# Cargo reads no `[source]` from the environment (tested), but it reads the
+# .cargo/config.toml of every parent of its working directory: one at / covers
+# every project. It ranks above ~/.cargo/config.toml and below a project's
+# own .cargo/config.toml.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: batlehub-cargo
+  namespace: dev-ws-{{ $.Values.cheUser.username }}
+  labels:
+    controller.devfile.io/mount-to-devworkspace: "true"
+    controller.devfile.io/watch-configmap: "true"
+  annotations:
+    controller.devfile.io/mount-as: file
+    controller.devfile.io/mount-path: /.cargo
+data:
+  config.toml: |
+    [source.crates-io]
+    replace-with = "batlehub"
+
+    [source.batlehub]
+    registry = "sparse+https://cargo.{{ $host }}/registry/"
+
+    [registries.batlehub]
+    index = "sparse+https://cargo.{{ $host }}/registry/"
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: batlehub-maven
+  namespace: dev-ws-{{ $.Values.cheUser.username }}
+  labels:
+    controller.devfile.io/mount-to-devworkspace: "true"
+    controller.devfile.io/watch-configmap: "true"
+  annotations:
+    controller.devfile.io/mount-as: file
+    controller.devfile.io/mount-path: /etc/batlehub/maven
+data:
+  settings.xml: |
+    <settings>
+      <mirrors>
+        <mirror>
+          <id>batlehub-maven</id>
+          <name>BatleHub Maven</name>
+          <url>https://maven.{{ $host }}/maven2/</url>
+          <mirrorOf>central</mirrorOf>
+        </mirror>
+      </mirrors>
+    </settings>
 {{- end }}
