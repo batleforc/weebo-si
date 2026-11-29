@@ -102,7 +102,17 @@ description: "What's left to do ?"
   - [x] Che : « sign in with Forgejo » (`che.forgejo.oauth`), validé : `ForgejoOAuth2Application` `che` (`2.argo/helm/forgejo`, `operator.oauth2Applications`) qui écrit `mv/eclipse-che/forgejo` grâce à un `pathGrants` de l'instance, règle `allowedUsers: [@instance-admin]` limitée à ce kind, ExternalSecret de Che sur `FORGEJO_CLIENT_ID`/`FORGEJO_CLIENT_SECRET`, `git.weebo.poc` en slot 1 (OAuth) et `git.batleforc.fr` gardé en slot 2 du fork (`che.forgejo.secondEndpoint`, `CHE_INTEGRATION_FORGEJO_OAUTH__ENDPOINT__2`, anonyme et PAT, pas d'app OAuth). Les deux objets côté Forgejo ont passé le webhook de l'opérateur (dry-run serveur)
   - [ ] Fork auto des projets github lister ?
   - [ ] Couper github pour eclipse che pour inciter les devs a utiliser le forgejo interne
-- [ ] Plateforme engineering
+- [ ] Plateforme engineering ([RFC 0007](/docs/rfc/0007-portail-catalogue), Accepted le 2026-11-29, texte transmis au dépôt `weebo-portail` : portail sans privilège qui lit avec le jeton de l'utilisateur, opérateur de catalogue, objets `Component` protégés par le RBAC)
+  - [x] [Bonnes pratiques](/docs/platform) validées le 2026-11-28 (14 règles plateforme, 14 règles portail ; H14 « le portail n'emprunte aucune identité » ajoutée le 2026-11-29)
+  - [x] Les 6 écarts avec les référentiels externes (CNCF, DORA, Team Topologies) tranchés le 2026-11-28 : règles P14 et H13, P13 précisée
+  - [ ] [RFC 0008](/docs/rfc/0008-catalogue-etendu-sante) (Accepted, texte dans `weebo-portail`, après la phase 2 de la 0007) : fiche projet en onglets, contrôles de santé, technologies, kind `API`, accès par onglet. Corps réécrit le 2026-11-29 sur la 0007 réécrite ; plus de question ouverte
+  - [ ] [RFC 0009](/docs/rfc/0009-tableau-de-bord) (Accepted, texte dans `weebo-portail`) : tableau de bord, vues Che, diagnostic par les logs avec le jeton de l'utilisateur. Plus de question ouverte, 3 faits à confirmer à l'implémentation
+  - [ ] weebo-si-hardening, quatre changements demandés par les RFC 0007 (§6.5) et 0009 (§6.3), sans RFC ni ticket côté hardening :
+    - [ ] H1 : implémenter la partie « team » de sa RFC 0016 (namespace `team-<team>`, dépôt de déclaration, `AppProject`, `Application`)
+    - [ ] H2 : autoriser le kind `catalog.weebo.io/Component` dans cet `AppProject`
+    - [ ] H3 : faire écrire le `Component` par `WeeboSiProject`
+    - [ ] H4 : écrire sur le `DevWorkspace` les avertissements d'admission et ce qui est accordé
+  - [ ] En attendant H1 : namespace `team-weebo` (labels `platform.weebo.io/team` et `weebo.io/team`), dépôt de déclaration et `AppProject` posés à la main (prérequis de la RFC 0007 phase 2)
   - [ ] Git provider Integration ?
   - [ ] podman build/run ?
   - [ ] CI/CD pipelines

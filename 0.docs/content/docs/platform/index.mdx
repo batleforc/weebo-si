@@ -1,0 +1,325 @@
+---
+title: Platform engineering
+description: "Les bonnes pratiques de la plateforme Weebo-SI et de son portail développeur : ce qu'on s'impose en construisant une brique, et ce qu'on demande à un projet"
+---
+
+<Callout>
+**Validées par l'exploitant le 2026-11-28.** Chaque règle porte son origine : **en place** (déjà appliquée dans le dépôt), **RFC 0007** (décidée pour le portail), ou **validée le 2026-11-28** (posée ici). Elles ont été [confrontées à quatre référentiels externes](#confrontation-aux-référentiels), et les six écarts trouvés ont été tranchés le même jour.
+</Callout>
+
+Deux lecteurs. La première partie est pour qui **construit la plateforme** : une brique, un opérateur, une règle du cluster. La seconde est pour le **portail développeur** ([RFC 0007](/docs/rfc/0007-portail-catalogue)) : comment il se construit, et ce qu'un projet doit faire pour y figurer.
+
+Une règle se lit toujours de la même façon : ce qu'on fait, pourquoi, et comment on vérifie qu'on le fait. Une règle qu'on ne peut pas vérifier est un vœu, elle n'a pas sa place ici.
+
+## La plateforme
+
+### P1 · La plateforme est un produit, ses utilisateurs sont les teams
+
+**Origine : en place.**
+
+- **Règle** : une capacité n'est livrée que si un développeur peut s'en servir sans demander comment. Elle arrive avec sa page du User Guide, écrite dans la même PR.
+- **Pourquoi** : un durcissement que personne ne comprend est contourné.
+- **Vérification** : la PR qui change un comportement visible touche `docs/user-guide`. C'est déjà la règle de l'[index du User Guide](/docs/user-guide).
+
+### P2 · Tout est déclaratif, dans Git, et réconcilié
+
+**Origine : en place.**
+
+- **Règle** : une capacité, c'est un CRD et un opérateur qui le réconcilie, déployés par Argo CD. Pas d'action manuelle qui laisse un état que Git ne décrit pas.
+- **Pourquoi** : le cluster doit pouvoir se reconstruire depuis le dépôt, et une revue de code doit suffire à savoir ce qui change.
+- **Vérification** : `selfHeal` retire ce qui n'est pas dans Git. Un correctif fait à la main dans le cluster est repris dans le dépôt avant la fin de l'intervention, ou noté dans un runbook.
+
+### P3 · Le chemin facile aide, il ne protège pas
+
+**Origine : en place** (phase 8 du durcissement).
+
+- **Règle** : la sécurité vient de ce que le cluster impose (admission, réseau, PSA, KubeArmor, quotas), jamais d'un modèle de projet, d'un catalogue ou du portail. Il existe toujours une porte de sortie, soumise aux mêmes règles.
+- **Pourquoi** : un chemin obligatoire transforme chaque cas non prévu en demande d'exception ou en contournement.
+- **Vérification** : pour chaque contrôle, on sait nommer l'objet du cluster qui l'applique. Si la réponse est « le portail » ou « le modèle », ce n'est pas un contrôle.
+
+### P4 · Self-service, dans des bornes posées par la plateforme
+
+**Origine : RFC 0007** (Q12), généralisée ici.
+
+- **Règle** : une team agit seule dans **son** namespace, depuis **son** dépôt « team », sans passer par un admin. La plateforme pose les bornes : `AppProject`, `*NamespacePolicy` des opérateurs, quotas.
+- **Pourquoi** : un admin sur le chemin de chaque demande devient le goulot, puis le contournement.
+- **Vérification** : une demande courante d'une team se traite par un commit dans son dépôt. Si elle demande un commit dans weebo-si, c'est un manque de la plateforme, à noter.
+
+### P5 · Une seule team propriétaire par objet
+
+**Origine : RFC 0007** (Q7).
+
+- **Règle** : tout projet, tout namespace, toute brique a une team propriétaire, et une seule. Le partage donne la vue, pas la responsabilité.
+- **Pourquoi** : ce qui appartient à deux teams n'est maintenu par aucune.
+- **Vérification** : le portail liste ce qui n'a pas de propriétaire. La liste doit tendre vers zéro.
+
+### P6 · Le défaut est fermé, le doute ferme
+
+**Origine : en place**, reprise par la RFC 0007.
+
+- **Règle** : une option absente vaut refus. Une source d'information en panne ne donne jamais plus de droits qu'avant la panne.
+- **Pourquoi** : une ouverture par oubli ne se voit pas, un refus par oubli se signale tout seul.
+- **Vérification** : chaque RFC dit, pour chaque panne, dans quel sens ça tombe (§10.2 du gabarit).
+
+### P7 · On avertit avant de refuser
+
+**Origine : en place.**
+
+- **Règle** : un nouveau contrôle passe par `DryRun`, puis `Enforce`, comme `dwocPin` (DryRun d'octobre au 21 novembre 2026, sans un refus journalisé). Un changement qui peut casser un devfile incrémente le [contrat de plateforme](/docs/user-guide/contrat-plateforme).
+- **Pourquoi** : un refus sans préavis casse la confiance dans la plateforme plus sûrement qu'une panne.
+- **Vérification** : le passage en `Enforce` cite la période d'observation et ce qu'elle a montré.
+
+### P8 · Chaque brique dit son état dans le cluster
+
+**Origine : en place** (weebo-operator-kit), exigée par la RFC 0007.
+
+- **Règle** : un CR porte une condition `Ready` avec un code de raison, jamais une phrase écrite à la main. C'est le contrat d'intégration : ce qui a un `Ready` apparaît dans le portail sans code spécifique.
+- **Pourquoi** : c'est ce qui permet au portail de ne lire que l'apiserver, sans un jeton par brique.
+- **Vérification** : un nouvel opérateur part du gabarit du kit, qui apporte `Condition`.
+
+### P9 · Une brique a un budget, et on le mesure
+
+**Origine : en place** (`weebo-kit-perf`), sur un nœud unique assumé.
+
+- **Règle** : mémoire, CPU et trafic vers l'apiserver sont mesurés et bornés pour chaque brique maison. On écrit pour plusieurs nœuds, on déploie sur un seul.
+- **Pourquoi** : c'est la raison pour laquelle Backstage a été écarté. La règle vaut aussi pour ce qu'on écrit.
+- **Vérification** : le budget est dans la RFC (§10.3) et dans la CI du dépôt.
+
+### P10 · Un changement qui se discute passe par une RFC
+
+**Origine : en place.**
+
+- **Règle** : nouvelle surface, nouveau défaut de sécurité, nouvelle dépendance ou flux de données : une [RFC](/docs/rfc), avec ses blocs sécurité, chaîne d'approvisionnement, vie privée et exploitation.
+- **Contribuer** : une team propose un changement par une pull request sur le dépôt concerné, ou par une RFC s'il se discute. Il n'y a pas d'autre guichet.
+- **Pourquoi** : on discute contre un texte, pas contre du code déjà écrit.
+- **Vérification** : le code cite sa RFC, et la RFC se clôt par l'écart entre le texte et ce qui a été livré.
+
+### P11 · Rien ne se met à jour à la main
+
+**Origine : en place** (Renovate).
+
+- **Règle** : une version épinglée est suivie par Renovate. Une dépendance que Renovate ne sait pas suivre reçoit un manager dédié, pas un rappel dans un agenda.
+- **Pourquoi** : ce qui dépend d'une mémoire humaine vieillit.
+- **Vérification** : la CI liste les versions en retard (`todo/ci.md`).
+
+### P12 · On mesure si la plateforme sert
+
+**Origine : validée le 2026-11-28.**
+
+- **Règle** : quelques indicateurs, pas un tableau de bord de plus. Proposés : le temps entre « nouveau projet » et « premier workspace qui démarre » ; le nombre de demandes qui ont exigé un admin ; le nombre de workspaces qui échouent au démarrage à cause d'une règle de la plateforme.
+- **Pourquoi** : sans mesure, on optimise ce qui plaît à l'exploitant, pas ce qui gêne le développeur.
+- **Vérification** : les trois chiffres sont lisibles dans ClickStack. Aucun n'a de cible tant qu'on n'a pas une première mesure.
+
+- **Plus tard** : les quatre mesures DORA (fréquence de déploiement, délai d'un changement, taux d'échec, temps de rétablissement) n'ont pas de source sans pipeline interne. La RFC de la CI/CD interne devra les produire.
+
+### P13 · Un service exposé arrive avec son CRD et son opérateur
+
+**Origine : validée le 2026-11-28**, demandée par l'exploitant.
+
+- **Règle** : un nouveau service offert aux teams ne se consomme pas par son interface d'administration ni par un ticket. Il arrive avec un CRD qui décrit ce qu'une team peut y demander, et un opérateur à côté qui le réconcilie, comme angos avec weebo-angos ou Forgejo avec weebo-forgejo.
+- **Pourquoi** : c'est ce qui rend P2, P4 et P8 vrais pour ce service dès le premier jour : déclaratif, en self-service dans le namespace de la team, avec un état `Ready` que le portail sait lire sans code spécifique ni jeton.
+- **Vérification** : l'Application d'un nouveau service est livrée avec celle de son opérateur, issu du gabarit de weebo-operator-kit. Un service sans CRD n'est pas « exposé » : il reste un outil d'admin.
+- **« Exposé »** veut dire offert aux teams en self-service : une team peut y demander quelque chose pour elle (un dépôt, un espace, un compte). Un outil que seuls les admins configurent n'est pas concerné.
+- **Un opérateur tiers compte**, s'il offre un CRD qu'une team peut écrire dans son namespace et un état lisible (CloudNativePG pour PostgreSQL). On n'écrit un opérateur maison que s'il n'en existe pas, ou si le tiers ne sait pas borner ce qu'une team peut demander.
+- **On essaie librement, on n'expose qu'avec un opérateur.** Un service peut tourner comme outil d'admin, sans rien promettre aux teams, aussi longtemps qu'on l'évalue.
+- **Pas de rétroactivité** : la règle vaut pour les nouveaux services. Un service déjà offert sans CRD est noté comme écart, et se met en règle le jour où on le touche.
+- **Le coût, dit une fois** : chaque service exposé coûte un opérateur à écrire et à maintenir. C'est le prix de la règle, et une raison de plus de n'exposer que ce qui sert (P9).
+- **Le portail lui-même** suit la règle : son catalogue est fait d'objets `Component` et `Resource`, réconciliés par un opérateur de catalogue qui vit dans le même dépôt (RFC 0007).
+
+### P14 · Une capacité s'obtient en écrivant à un seul endroit
+
+**Origine : validée le 2026-11-28**, issue de la confrontation aux référentiels (charge cognitive).
+
+- **Règle** : pour obtenir une capacité, le développeur écrit à un seul endroit, son devfile ou le dépôt « team ». La page du User Guide ne lui demande de connaître aucune brique interne : ni Cilium, ni KubeArmor, ni Vault.
+- **L'exception** : deux endroits, quand la seconde écriture est une confirmation qui protège un droit. C'est le cas de la déclaration d'un projet : `spec.owner` dans le dépôt, l'objet `Component` dans le dépôt « team » (H4).
+- **Pourquoi** : chaque brique que le développeur doit comprendre pour avancer est une charge que la plateforme n'a pas prise.
+- **Vérification** : la RFC d'une capacité dit combien d'endroits le développeur modifie. Pas d'audit de l'existant : une capacité déjà livrée est comptée le jour où on la modifie.
+
+## Le portail développeur
+
+### H1 · Le portail montre, il n'est la source de rien
+
+**Origine : RFC 0007.**
+
+- **Règle** : le portail n'a pas d'état propre. Tout ce qu'il affiche se relit dans le cluster ou dans un dépôt, et se reconstruit après un redémarrage.
+- **Pourquoi** : une seconde source de vérité finit par contredire la première.
+- **Vérification** : supprimer le pod ne perd rien (observation 14 de la RFC).
+
+### H2 · Le portail n'est sur le chemin critique de personne
+
+**Origine : validée le 2026-11-28**, déduite de la RFC 0007.
+
+- **Règle** : portail arrêté, on peut toujours coder, pousser, construire et déployer. Aucune brique n'attend le portail pour fonctionner.
+- **Pourquoi** : une interface de confort ne doit pas devenir un point de panne unique.
+- **Vérification** : aucune brique n'a le portail dans ses dépendances réseau. À revérifier à chaque RFC qui lui donne une écriture.
+
+### H3 · Quand le portail écrira, il écrira dans Git
+
+**Origine : validée le 2026-11-28.** Elle engage la RFC du golden path.
+
+- **Règle** : une action du portail produit un commit ou une pull request dans un dépôt, jamais une modification directe du cluster ou d'une brique.
+- **Pourquoi** : c'est ce qui garde P2 vrai quand une interface arrive. L'historique, la revue et le retour arrière restent ceux de Git.
+- **Vérification** : le ServiceAccount du portail n'a aucun verbe d'écriture hors du `status` de ses propres CRD.
+
+### H4 · Le descripteur décrit, le CRD autorise
+
+**Origine : RFC 0007** (Q12, puis Q13).
+
+- **Règle** : `catalog-info.yaml` dit ce qu'est un projet. Les droits sont dans l'objet `Component` que la team pose dans son namespace : visibilité et partages. On ne mélange pas les deux.
+- **Pourquoi** : qui peut pousser dans un dépôt ne doit pas décider qui le voit.
+- **Vérification** : le descripteur ne porte aucun champ de visibilité, et la propriété se confirme des deux côtés.
+
+### H5 · Un projet se décrit dans son dépôt, au format Backstage
+
+**Origine : RFC 0007** (Q4).
+
+- **Règle** : un `catalog-info.yaml` à la racine de la branche par défaut, lisible par Backstage sans modification. Au minimum : `metadata.name` (stable, il ne change pas quand le dépôt est renommé), `spec.owner` (une team), `spec.type`, `spec.lifecycle`.
+- **Pourquoi** : un format connu se relit ailleurs, et ne nous enferme pas dans notre portail.
+- **Vérification** : la page « non décrit » du portail. Un projet n'a pas besoin d'un descripteur pour apparaître, seulement pour être bien rangé.
+
+### H6 · Un projet, plusieurs forges, une seule fiche
+
+**Origine : RFC 0007** (Q4).
+
+- **Règle** : un dépôt présent sur plusieurs forges reste un seul projet. Il déclare ses autres emplacements, et chacun doit le confirmer.
+- **Pourquoi** : un miroir n'est pas un second projet, et un miroir en retard doit se voir.
+- **Vérification** : la fiche montre le commit de tête de chaque emplacement.
+
+### H7 · Une brique de plus, c'est un adaptateur et un flag
+
+**Origine : RFC 0007** (décision 1).
+
+- **Règle** : le cœur du portail n'a aucune entrée-sortie et ne connaît aucune brique. Chaque brique et chaque forge est un adaptateur derrière un port, désactivé par défaut.
+- **Pourquoi** : on doit pouvoir retirer une brique du cluster sans réécrire le portail.
+- **Vérification** : la crate du cœur n'a ni client HTTP ni client Kubernetes dans ses dépendances.
+
+### H8 · Le portail renvoie vers les briques, il ne les refait pas
+
+**Origine : RFC 0007.**
+
+- **Règle** : chaque état affiché a un lien vers l'interface de la brique qui le détient. Le portail ne recopie ni les logs, ni les pull requests, ni les pipelines.
+- **Pourquoi** : refaire Argo CD en moins bien, c'est le piège du portail qui grossit.
+- **Vérification** : une nouvelle page du portail dit quelle question elle résout que la brique ne résout pas seule.
+
+### H9 · Chaque information dit son âge et son origine
+
+**Origine : RFC 0007.**
+
+- **Règle** : chaque page montre l'heure de la dernière lecture de chaque source, et chaque facette le nom de l'objet d'où elle vient. Une donnée périmée est marquée, pas cachée.
+- **Pourquoi** : un état faux affiché avec assurance est pire qu'un état absent.
+- **Vérification** : couper une source fait apparaître le bandeau, pas une page vide.
+
+### H10 · Une erreur dit quoi faire
+
+**Origine : en place** (contrat de plateforme), reprise par la RFC 0007.
+
+- **Règle** : un avertissement nomme l'objet, la raison et le geste à faire. Il arrive à celui qui peut agir : la team pour son descripteur, l'admin pour une forge.
+- **Pourquoi** : un message qui n'arrive qu'à l'exploitant ne corrige rien.
+- **Vérification** : chaque avertissement de la RFC a sa colonne « visible dans ».
+
+### H11 · Ce qu'on n'a pas le droit de voir n'existe pas
+
+**Origine : RFC 0007.**
+
+- **Règle** : une entité interdite répond 404, comme une entité absente. Elle ne paraît ni dans une liste, ni dans une recherche, ni dans un compteur.
+- **Pourquoi** : un 403 confirme l'existence, et un compteur trahit un nom.
+- **Vérification** : un test négatif par route, pour un utilisateur d'une autre team.
+
+### H12 · Sobre et accessible, comme le reste
+
+**Origine : en place** (`weebo-good-practice`).
+
+- **Règle** : RGAA 4 / WCAG 2.1 AA, états en texte et pas seulement en couleur, aucune ressource externe, pas de sondage par le navigateur.
+- **Pourquoi** : c'est une interface qu'on garde ouverte toute la journée.
+- **Vérification** : les agents `accessibilite-check` et `eco-check` sur chaque changement d'interface.
+
+### H14 · Le portail n'emprunte aucune identité
+
+**Origine : validée le 2026-11-29**, posée par l'exploitant. Elle a fait réécrire la RFC 0007.
+
+- **Règle** : dans le cluster, le portail agit avec le jeton de l'utilisateur connecté, pour tout, quitte à le faire se reconnecter. Il ne se fait jamais passer pour quelqu'un, et n'a pas de droit de lecture qui dépasse ce que tout utilisateur a déjà.
+- **Ce qui demande une autre identité** (lire une forge, lire toutes les briques du cluster) n'est pas fait par le portail. C'est le travail d'un opérateur, avec son propre compte de service, qui écrit son résultat dans le cluster. Le RBAC de Kubernetes décide ensuite qui le lit.
+- **Pourquoi** : ce n'est plus le code du portail qui sépare les teams, c'est l'apiserver. Un portail compromis ne donne que les jetons des personnes connectées à cet instant, et un développeur ne peut pas s'en servir pour contourner un droit qu'il n'a pas.
+- **Vérification** : le compte de service du portail n'a aucun rôle, ou exactement celui de tous les utilisateurs ; un test du chart le compare.
+
+### H13 · Tout ce que le portail montre se lit aussi par son API
+
+**Origine : validée le 2026-11-28**, issue de la confrontation aux référentiels (aller chercher l'utilisateur là où il est).
+
+- **Règle** : aucune page n'affiche une donnée que l'API ne renvoie pas. L'API est versionnée (`/api/v1`), et un changement cassant passe par une nouvelle version, annoncée comme un changement du contrat de plateforme (P7).
+- **Pourquoi** : le développeur vit dans son IDE. Une CLI ou une extension Che doit pouvoir lire ce que le portail sait, sans qu'on refasse le portail.
+- **Ce que la règle ne promet pas** : un accès par jeton pour une machine. Aujourd'hui seul un navigateur s'authentifie. Ce second mode viendra avec la RFC qui construira le premier client non-navigateur.
+- **Vérification** : le front n'utilise que le client généré depuis la spécification OpenAPI.
+
+## Confrontation aux référentiels
+
+Les règles ci-dessus viennent du dépôt et des décisions du 2026-11-28. Elles ont ensuite été relues contre quatre référentiels, lus le 2026-11-28 (sources en bas de section).
+
+### Ce qui recoupe
+
+| Référentiel | Ce qu'il demande | Règles |
+| --- | --- | --- |
+| CNCF, attribut 1 | la plateforme comme produit | P1 |
+| CNCF, attribut 3 | documentation et onboarding | P1, H10 |
+| CNCF, attribut 2 | des interfaces là où sont les utilisateurs | H13 |
+| CNCF, attribut 4 | self-service, sans intervention manuelle | P4, P13 |
+| CNCF, attribut 5 | moins de charge cognitive | P14 |
+| CNCF, attribut 6 | optionnelle et composable : on peut n'en prendre qu'une partie | P3, H7 |
+| CNCF, attribut 7 | sûre par défaut | P3, P6 |
+| CNCF, capacités | portail web, API, modèles de golden path, environnements de dev, observabilité, identité et secrets, stockage d'artefacts | les briques de weebo-si ; le portail (RFC 0007) |
+| DORA | approche produit, les développeurs sont les clients | P1 |
+| DORA | commencer par une plateforme minimale, autour du parcours le plus courant | la v1 de la RFC 0007 (lecture seule), ses phases |
+| DORA | un retour clair sur le résultat de chaque action | H9, H10 |
+| DORA, écueil « ticket-ops » | ne pas traiter des tickets | P4, et le deuxième indicateur de P12 |
+| DORA, écueil « big bang » | pas de livraison d'un bloc | P7, les flags, les phases |
+| DORA, écueil « cage dorée » | pas de chemin unique et rigide | P3 |
+| DORA, écueil « tour d'ivoire » | pas de règles dictées d'en haut | P4, P10 |
+| Team Topologies | la plateforme est un produit interne ; interaction « X-as-a-Service », frontières nettes, peu d'échanges | P1, P4, P13 |
+| Team Topologies | « Thinnest Viable Platform » : juste assez | P9, H8 |
+| Backstage | `metadata.name` : 1 à 63 caractères, `[a-zA-Z0-9]` séparés par `-`, `_` ou `.`, unicité sans tenir compte de la casse | H5, RFC 0007 §4.2 |
+| Backstage | `spec.owner` : une référence, kind `Group` par défaut, forme longue `group:default/nom` | H5, P5 |
+
+### Les écarts, tranchés le 2026-11-28
+
+| # | Écart | Décision |
+| --- | --- | --- |
+| 1 | La charge cognitive n'avait pas de règle (CNCF attribut 5, DORA, Team Topologies) | **Règle P14** : une capacité s'obtient en écrivant à un seul endroit |
+| 2 | Rien sur le retour des utilisateurs (CNCF, écueil DORA « on construit et ils viendront ») | **Reporté, avec un déclencheur** : à l'arrivée d'une seconde team, on pose un point de retour régulier avant toute nouvelle capacité |
+| 3 | P12 ne couvre qu'une des trois familles de mesures du CNCF | **P12 inchangée.** Les quatre mesures DORA sont rattachées à la RFC de la CI/CD interne ; la satisfaction suit l'écart 2 |
+| 4 | Pas de modèle de contribution (DORA) | **Une phrase dans P10** : pull request, ou RFC si ça se discute. Pas de règle de plus |
+| 5 | Aller chercher l'utilisateur là où il est (CNCF attribut 2) | **Règle H13** : tout ce que le portail montre se lit par son API. L'extension Che reste une suite possible |
+| 6 | P13 va contre le « juste assez » de Team Topologies | **Assumé, P13 précisée** : on essaie librement en outil d'admin, on n'expose qu'avec un opérateur ; un opérateur tiers compte ; pas de rétroactivité |
+
+### Où en est la plateforme
+
+Lecture du modèle de maturité du CNCF, qui prévient que le dernier niveau n'est pas un but en soi et que chaque niveau coûte du temps et des gens. C'est une estimation des auteurs, pas une mesure.
+
+| Aspect | Aujourd'hui | Ce que visent les règles |
+| --- | --- | --- |
+| Investissement | 1, provisoire : une personne, sur son temps | pas d'ambition ici |
+| Adoption | non évaluable : une seule team | — |
+| Interfaces | 2, outillage standard : devfile parent, CRD, pas encore de self-service bout en bout | 3, self-service (P4, P13, le dépôt « team ») |
+| Exploitation | 2, suivi centralisé : `left-todo`, RFC, runbooks | 3, par les mêmes règles appliquées à chaque brique (P8, P13) |
+| Mesure | 1, ponctuelle | 2, collecte régulière (P12) |
+
+### Sources
+
+| Référentiel | Lu à |
+| --- | --- |
+| CNCF Platforms White Paper, v1 | `tag-app-delivery.cncf.io/whitepapers/platforms/` |
+| CNCF Platform Engineering Maturity Model, v1 (lu en partie : la fin de la page vient d'un résumé) | `tag-app-delivery.cncf.io/whitepapers/platform-eng-maturity-model/` |
+| DORA, capacité « Platform engineering », mise à jour du 2026-01-12 | `dora.dev/capabilities/platform-engineering/` |
+| Team Topologies, « Key concepts » (les définitions de la charge cognitive et de la plateforme la plus mince n'ont pas pu être lues en entier) | `teamtopologies.com/key-concepts` |
+| Backstage, format du descripteur et annotations connues (branche `master`) | `github.com/backstage/backstage`, `docs/features/software-catalog/` |
+
+## Ce que ces règles demandent à un projet
+
+Le résumé pour une team, à reprendre dans le User Guide quand le portail existera :
+
+1. Un `catalog-info.yaml` à la racine, avec un nom stable et la team dans `spec.owner` (H5).
+2. Un objet `Component` dans le dépôt « team » pour déclarer le projet, confirmer la propriété et régler qui le voit (H4, P4).
+3. Le [contrat de plateforme](/docs/user-guide/contrat-plateforme) déclaré dans le devfile (P7).
+4. Rien d'autre : un projet qui ne fait rien de tout cela apparaît quand même, non décrit et fermé s'il est privé (P3, P6).
+
+
+Trois écritures pour trois capacités distinctes, la deuxième étant la confirmation prévue par P14.
