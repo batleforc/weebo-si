@@ -202,6 +202,14 @@ forgejo:
           - Owners
         weebo-si-operator:
           - Owners
+        # The catalog teams' declarers (operator.declarationTeams). These
+        # two teams ARE ForgejoTeam CRs, but with `membersPolicy: External`:
+        # the operator leaves their members to this map. One person for now;
+        # a group per team will come from Authentik's CRD.
+        weebo:
+          - weebo
+        mobile:
+          - mobile
     groupTeamMapRemoval: true
     # Accounts come from Authentik only: no sign-up form, and a first SSO
     # login creates the user. NOT `DISABLE_REGISTRATION`, which also refuses
@@ -328,9 +336,14 @@ operator:
   # `<team>/platform`, `main` protected (no direct push, merge reserved to
   # the team, one approval). Keep in step with `teams` of
   # 2.argo/helm/catalog-teams, whose Applications read these repositories.
-  # Still by hand: the team's members, and the first declarations (the files
-  # of 2.argo/helm/catalog-teams/declarations/<team>/, by pull request).
+  # Members come from oidc.groupTeamMap. Still by hand: the first
+  # declarations (the files of 2.argo/helm/catalog-teams/declarations/<team>/,
+  # by pull request).
   declarationTeams: [weebo, mobile]
+  # Approvals a pull request needs on `main`. 0 while each team has a single
+  # member, who cannot approve their own pull request; raise it to 1 with
+  # the second member. A direct push stays refused either way.
+  declarationApprovals: 0
 
   # Pull mirrors of the GitHub repositories (templates/operator/mirrors.yaml),
   # one ForgejoRepository each in `organization`: what a workspace clones and

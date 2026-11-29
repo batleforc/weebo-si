@@ -37,13 +37,12 @@ forgejoOrganizations:
 # chart: 2.argo/helm/forgejo declares it (operator.declarationTeams there,
 # same team names): the organization `<team>`, its team `<team>`, the public
 # repository and the protection of `main` (no direct push, merge reserved to
-# the team, one approval; weebo-portail RFC 0010 §13, decision 14). Until
-# `main` is protected the portal shows « à faire » and gives no link.
-# Left by hand:
-#   1. the members of the Forgejo team `<team>`: only they (and the admins)
-#      may push a branch, and a push is a declaration (threat T13);
-#   2. the files of declarations/<team>/ of this chart, at the repository's
-#      root, by pull request.
+# the team; weebo-portail RFC 0010 §13, decision 14). Until `main` is
+# protected the portal shows « à faire » and gives no link. Only the members
+# of the Forgejo team `<team>` (forgejo.oidc.groupTeamMap there) and the
+# admins may push a branch: a push is a declaration (threat T13).
+# Left by hand: the files of declarations/<team>/ of this chart, at the
+# repository's root, by pull request.
 # The Application syncs the whole repository into team-<team>; its
 # AppProject lets through two kinds only, Component and WeeboSiProject.
 #

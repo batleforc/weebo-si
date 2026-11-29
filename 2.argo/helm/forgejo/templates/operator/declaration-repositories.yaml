@@ -20,7 +20,7 @@ spec:
 ---
 # Who may push branches and merge: a push is a declaration (threat T13).
 # Members are not listed here (`External`): they come from
-# forgejo.oidc.groupTeamMap, or are added in Forgejo by an owner.
+# forgejo.oidc.groupTeamMap, at each login.
 apiVersion: forgejo.weebo.io/v1alpha1
 kind: ForgejoTeam
 metadata:
@@ -61,12 +61,12 @@ spec:
   teamRefs:
     - name: {{ $team }}-declarers
   # No direct push, even for writers: Forgejo offers a direct commit to
-  # whoever can push, which would skip the review. Merging is the team's,
-  # after one approval.
+  # whoever can push, which would skip the pull request. Merging is the
+  # team's, after operator.declarationApprovals approvals.
   branchProtections:
     - ruleName: main
       enablePush: false
       mergeWhitelistTeams: [{{ $team | quote }}]
-      requiredApprovals: 1
+      requiredApprovals: {{ $o.declarationApprovals }}
 {{- end }}
 {{- end -}}
