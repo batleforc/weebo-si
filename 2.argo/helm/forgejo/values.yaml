@@ -332,7 +332,7 @@ operator:
   # The catalog teams whose declaration repository this chart creates
   # (templates/operator/declaration-repositories.yaml): for each, the
   # organization `<team>`, its team `<team>` (write, members left to
-  # oidc.groupTeamMap or to Forgejo) and the public repository
+  # oidc.groupTeamMap or to Forgejo) and the repository
   # `<team>/platform`, `main` protected (no direct push, merge reserved to
   # the team, one approval). Keep in step with `teams` of
   # 2.argo/helm/catalog-teams, whose Applications read these repositories.
@@ -344,6 +344,17 @@ operator:
   # member, who cannot approve their own pull request; raise it to 1 with
   # the second member. A direct push stays refused either way.
   declarationApprovals: 0
+  # Private by default: the declarations say what a team runs. Besides the
+  # team, two bots read them through the team `platform-readers` of each
+  # organization: Argo CD's (`declarationReader`, created here, its token in
+  # Vault at mv/<vaultPath>, read into the argocd namespace as repository
+  # credentials) and those of `others`, Forgejo logins declared elsewhere
+  # (the catalog operator's, 2.argo/helm/portal templates/forge-reader.yaml).
+  declarationPrivate: true
+  declarationReader:
+    username: argocd-declarations
+    vaultPath: argocd/forgejo-declarations
+    others: [portal-catalog-reader]
 
   # Pull mirrors of the GitHub repositories (templates/operator/mirrors.yaml),
   # one ForgejoRepository each in `organization`: what a workspace clones and
@@ -505,6 +516,10 @@ operator:
       # templates/forge-reader.yaml), read by the portal's ExternalSecret.
       - namespaces: [portal]
         paths: [portal/forges/forgejo]
+      # Argo CD's read token on the declaration repositories
+      # (operator.declarationReader), read by the argocd namespace.
+      - namespaces: [forgejo]
+        paths: [argocd/forgejo-declarations]
     # Other KV mounts a CR may write to through `secretTargets[].mount`, only
     # at the paths their grants open. `users`, in OpenBao's namespace `users`
     # (RFC 0007): a user's token at users/<username>/forgejo-token and nothing

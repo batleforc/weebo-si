@@ -37,10 +37,33 @@ spec:
   permission: write
   membersPolicy: External
 ---
-# Public: Argo CD reads it without credentials. Created with one commit so
-# that `main` exists; the declarations are then pushed through a pull
-# request. `deletionPolicy` stays Orphan: removing the team here never
-# deletes its declarations.
+# Who reads a private declaration repository besides the team: Argo CD
+# (the bot below) and the portal's catalog operator (its bot is a CR of the
+# `portal` namespace, hence `remoteName`). Read only, members listed here.
+apiVersion: forgejo.weebo.io/v1alpha1
+kind: ForgejoTeam
+metadata:
+  name: {{ $team }}-platform-readers
+  namespace: {{ $.Release.Namespace }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "6"
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  organizationRef:
+    name: {{ $team }}
+  name: platform-readers
+  description: "Reads the declarations: Argo CD and the platform portal"
+  permission: read
+  memberRefs:
+    - name: {{ $o.declarationReader.username }}
+    {{- range $o.declarationReader.others }}
+    - remoteName: {{ . }}
+    {{- end }}
+---
+# Private unless operator.declarationPrivate says otherwise. Created with
+# one commit so that `main` exists; the declarations are then pushed through
+# a pull request. `deletionPolicy` stays Orphan: removing the team here
+# never deletes its declarations.
 apiVersion: forgejo.weebo.io/v1alpha1
 kind: ForgejoRepository
 metadata:
@@ -54,12 +77,13 @@ spec:
     name: {{ $team }}
   name: platform
   description: "Declarations of the team {{ $team }} for the platform portal"
-  private: false
+  private: {{ $o.declarationPrivate }}
   defaultBranch: main
   init:
     autoInit: true
   teamRefs:
     - name: {{ $team }}-declarers
+    - name: {{ $team }}-platform-readers
   # No direct push, even for writers: Forgejo offers a direct commit to
   # whoever can push, which would skip the pull request. Merging is the
   # team's, after operator.declarationApprovals approvals.
@@ -68,5 +92,84 @@ spec:
       enablePush: false
       mergeWhitelistTeams: [{{ $team | quote }}]
       requiredApprovals: {{ $o.declarationApprovals }}
+{{- end }}
+{{- if $o.declarationTeams }}
+---
+# Argo CD's account on the declaration repositories: a bot that sees only
+# what it is granted (the platform-readers teams above), and a token that
+# only reads repositories. weebo-forgejo writes the token to Vault, the
+# ExternalSecret below turns it into Argo CD repository credentials.
+apiVersion: forgejo.weebo.io/v1alpha1
+kind: ForgejoUser
+metadata:
+  name: {{ $o.declarationReader.username }}
+  namespace: {{ $.Release.Namespace }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "5"
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  username: {{ $o.declarationReader.username }}
+  email: {{ printf "%s@weebo.internal" $o.declarationReader.username | quote }}
+  fullName: "Argo CD (team declarations)"
+  bot: true
+  restricted: true
+  maxRepoCreation: 0
+  allowCreateOrganization: false
+  visibility: private
+  deletionPolicy: Delete
+---
+apiVersion: forgejo.weebo.io/v1alpha1
+kind: ForgejoAccessToken
+metadata:
+  name: {{ $o.declarationReader.username }}
+  namespace: {{ $.Release.Namespace }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "6"
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  userRef:
+    name: {{ $o.declarationReader.username }}
+  scopes: ["read:repository"]
+  secretTargets:
+    - backend: vault
+      name: {{ $o.declarationReader.username }}
+      path: {{ $o.declarationReader.vaultPath }}
+---
+# Credentials for every repository under https://{{ $.Values.forgejo.dns }}: the
+# bot reads the declaration repositories and nothing else. The SecretStore
+# `auth` of the argocd namespace (2.argo/helm/auth/main) reads mv/argocd/*.
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: forgejo-declarations
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "7"
+spec:
+  refreshPolicy: Periodic
+  refreshInterval: 1h
+  secretStoreRef:
+    name: auth
+  target:
+    name: forgejo-declarations
+    template:
+      type: Opaque
+      metadata:
+        labels:
+          argocd.argoproj.io/secret-type: repo-creds
+      data:
+        type: git
+        url: "https://{{ $.Values.forgejo.dns }}"
+        username: '{{ printf "{{" }} .username }}'
+        password: '{{ printf "{{" }} .token }}'
+  data:
+    - secretKey: username
+      remoteRef:
+        key: mv/{{ $o.declarationReader.vaultPath }}
+        property: FORGEJO_USERNAME
+    - secretKey: token
+      remoteRef:
+        key: mv/{{ $o.declarationReader.vaultPath }}
+        property: FORGEJO_TOKEN
 {{- end }}
 {{- end -}}

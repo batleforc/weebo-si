@@ -35,8 +35,8 @@ forgejoOrganizations:
 # `declarationRepo` is the team's declaration repository (`<team>/platform`
 # on Forgejo, RFC 0007 §6.4 and decision O10). It is NOT created by this
 # chart: 2.argo/helm/forgejo declares it (operator.declarationTeams there,
-# same team names): the organization `<team>`, its team `<team>`, the public
-# repository and the protection of `main` (no direct push, merge reserved to
+# same team names): the organization `<team>`, its team `<team>`, the
+# private repository (Argo CD reads it with its own bot's token) and the protection of `main` (no direct push, merge reserved to
 # the team; weebo-portail RFC 0010 §13, decision 14). Until `main` is
 # protected the portal shows « à faire » and gives no link. Only the members
 # of the Forgejo team `<team>` (forgejo.oidc.groupTeamMap there) and the
