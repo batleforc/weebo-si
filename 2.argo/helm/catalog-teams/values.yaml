@@ -34,20 +34,16 @@ forgejoOrganizations:
 #
 # `declarationRepo` is the team's declaration repository (`<team>/platform`
 # on Forgejo, RFC 0007 §6.4 and decision O10). It is NOT created by this
-# chart, and nothing here calls Forgejo. To create, by hand, before syncing:
-#   1. on git.weebo.poc, the organization `<team>` and the repository
-#      `<team>/platform`, public (Argo CD reads it without credentials);
-#   2. in it, the files of declarations/<team>/ of this chart, at its root;
-#   3. only that team's members (and the admins) may push to it: a push is a
-#      declaration (threat T13);
-#   4. protect its `main` (weebo-portail RFC 0010 §13, decision 14), in
-#      Forgejo, Settings > Branches > Add a protection rule for `main`:
-#      « Disable push » (no direct commit, even for writers), merge
-#      whitelist restricted to the team `<team>` of the organization `<team>`,
-#      at least one approval. Forgejo offers a direct commit to whoever can
-#      push: without this rule the portal's « Créer le fichier » link would
-#      skip the review. Until it is set the portal shows « à faire » and
-#      gives no link. A Forgejo setting, not a manifest: nothing here lays it.
+# chart: 2.argo/helm/forgejo declares it (operator.declarationTeams there,
+# same team names): the organization `<team>`, its team `<team>`, the public
+# repository and the protection of `main` (no direct push, merge reserved to
+# the team, one approval; weebo-portail RFC 0010 §13, decision 14). Until
+# `main` is protected the portal shows « à faire » and gives no link.
+# Left by hand:
+#   1. the members of the Forgejo team `<team>`: only they (and the admins)
+#      may push a branch, and a push is a declaration (threat T13);
+#   2. the files of declarations/<team>/ of this chart, at the repository's
+#      root, by pull request.
 # The Application syncs the whole repository into team-<team>; its
 # AppProject lets through two kinds only, Component and WeeboSiProject.
 #

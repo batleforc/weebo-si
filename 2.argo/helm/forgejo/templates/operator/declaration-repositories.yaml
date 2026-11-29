@@ -1,0 +1,72 @@
+{{- $o := .Values.operator -}}
+{{- if and .Values.forgejo.enabled $o.enabled -}}
+{{- range $team := $o.declarationTeams }}
+---
+# The declaration repository of the catalog team `{{ $team }}`
+# (2.argo/helm/catalog-teams, weebo-portail RFC 0007 §6.4): the organization
+# `{{ $team }}`, its team `{{ $team }}` and the repository `{{ $team }}/platform`, with `main`
+# protected (RFC 0010 §13, decision 14).
+apiVersion: forgejo.weebo.io/v1alpha1
+kind: ForgejoOrganization
+metadata:
+  name: {{ $team }}
+  namespace: {{ $.Release.Namespace }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "5"
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  name: {{ $team }}
+  visibility: public
+---
+# Who may push branches and merge: a push is a declaration (threat T13).
+# Members are not listed here (`External`): they come from
+# forgejo.oidc.groupTeamMap, or are added in Forgejo by an owner.
+apiVersion: forgejo.weebo.io/v1alpha1
+kind: ForgejoTeam
+metadata:
+  name: {{ $team }}-declarers
+  namespace: {{ $.Release.Namespace }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "6"
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  organizationRef:
+    name: {{ $team }}
+  name: {{ $team }}
+  description: "Declares the projects of the team {{ $team }}"
+  permission: write
+  membersPolicy: External
+---
+# Public: Argo CD reads it without credentials. Created with one commit so
+# that `main` exists; the declarations are then pushed through a pull
+# request. `deletionPolicy` stays Orphan: removing the team here never
+# deletes its declarations.
+apiVersion: forgejo.weebo.io/v1alpha1
+kind: ForgejoRepository
+metadata:
+  name: {{ $team }}-platform
+  namespace: {{ $.Release.Namespace }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "7"
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  organizationRef:
+    name: {{ $team }}
+  name: platform
+  description: "Declarations of the team {{ $team }} for the platform portal"
+  private: false
+  defaultBranch: main
+  init:
+    autoInit: true
+  teamRefs:
+    - name: {{ $team }}-declarers
+  # No direct push, even for writers: Forgejo offers a direct commit to
+  # whoever can push, which would skip the review. Merging is the team's,
+  # after one approval.
+  branchProtections:
+    - ruleName: main
+      enablePush: false
+      mergeWhitelistTeams: [{{ $team | quote }}]
+      requiredApprovals: 1
+{{- end }}
+{{- end -}}

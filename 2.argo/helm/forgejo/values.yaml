@@ -321,6 +321,16 @@ operator:
       visibility: public
     - name: weebo-si-operator
       visibility: public
+  # The catalog teams whose declaration repository this chart creates
+  # (templates/operator/declaration-repositories.yaml): for each, the
+  # organization `<team>`, its team `<team>` (write, members left to
+  # oidc.groupTeamMap or to Forgejo) and the public repository
+  # `<team>/platform`, `main` protected (no direct push, merge reserved to
+  # the team, one approval). Keep in step with `teams` of
+  # 2.argo/helm/catalog-teams, whose Applications read these repositories.
+  # Still by hand: the team's members, and the first declarations (the files
+  # of 2.argo/helm/catalog-teams/declarations/<team>/, by pull request).
+  declarationTeams: [weebo, mobile]
 
   # Pull mirrors of the GitHub repositories (templates/operator/mirrors.yaml),
   # one ForgejoRepository each in `organization`: what a workspace clones and
