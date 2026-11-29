@@ -68,10 +68,20 @@ spec:
               redirectURI: "https://dex.weebo.poc/callback"
               clientSecret: $AUTHENTIK_CLIENT_SECRET
               insecureEnableGroups: true
+              # The "kube groups" mapping's claim (auth/sub), not `groups`:
+              # that one holds the direct groups only. The override is what
+              # makes Dex prefer it: without it claimMapping is a fallback,
+              # read only when the token has no `groups` at all.
+              overrideClaimMapping: true
+              claimMapping:
+                groups: kube_groups
               scopes:
                 - openid
                 - email
                 - profile
+                # Triggers the "kube groups" mapping of the che-cluster
+                # provider (auth/sub): inherited groups, not only direct ones.
+                - groups
                 - offline_access
           staticClients:
           - id: weebo-kube

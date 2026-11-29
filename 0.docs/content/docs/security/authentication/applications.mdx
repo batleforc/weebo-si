@@ -257,7 +257,7 @@ flowchart LR
 | Client | `che-cluster` (confidential) |
 | Grants | `authorization_code` |
 | Durée du jeton d'accès | `défaut` |
-| Scopes / mappings | `weebo email`<br/>`authentik default OAuth Mapping: OpenID 'profile'`<br/>`authentik default OAuth Mapping: OpenID 'openid'`<br/>`authentik default OAuth Mapping: OpenID 'offline_access'` |
+| Scopes / mappings | `weebo email`<br/>`kube groups`<br/>`authentik default OAuth Mapping: OpenID 'profile'`<br/>`authentik default OAuth Mapping: OpenID 'openid'`<br/>`authentik default OAuth Mapping: OpenID 'offline_access'` |
 | Redirections | `http://localhost:8000` (strict)<br/>`https://dex.weebo.poc/callback` (strict)<br/>`https://cde.dev.weebo.poc/oauth/callback` (strict)<br/>`https://.*.cde.dev.weebo.poc/*.` (regex) |
 | Clé de signature | `authentik Self-signed Certificate` |
 | Flux d'autorisation | `default-provider-authorization-implicit-consent` |

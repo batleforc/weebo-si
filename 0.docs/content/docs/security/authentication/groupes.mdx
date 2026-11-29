@@ -79,6 +79,7 @@ Les mappings de scope maison (`AuthentikScopeMapping`) : ce qu'une application q
 | Mapping | Scope | Description | Expression |
 |---|---|---|---|
 | `argo admin profile` | `profile` | Argo CD admin marker, emitted after the step-up only | `admin = ak_is_group_member(request.user, name="weebo_admin")`<br/>`return {`<br/>`    "name": request.user.name,`<br/>`    "preferred_username": request.user.username,`<br/>`    "nickname": request.user.username,`<br/>`    "groups": ["weebo_admin:step-up"] if admin else [],`<br/>`}` |
+| `kube groups` | `groups` | Group membership for the apiserver, inherited groups included | `return {"kube_groups": [g.name for g in request.user.all_groups()]}` |
 | `rustfs policies` | `groups` | S3 access level | `for group_name, policy in (`<br/>`    ("weebo_admin", "consoleAdmin"),`<br/>`    ("weebo_moderator", "bucketHealth"),`<br/>`):`<br/>`    if ak_is_group_member(request.user, name=group_name):`<br/>`        return {"rustfs_policy": [policy]}`<br/>`return {"rustfs_policy": []}` |
 | `weebo email` | `email` | Email address, verified per the identity's attributes | `attributes = request.user.group_attributes()`<br/>`verified = attributes.get("email_verified", "false")`<br/>`return {`<br/>`    "email": request.user.email,`<br/>`    "email_verified": str(verified).lower() == "true",`<br/>`}` |
 | `weebo groups` | `groups` | Weebo group membership, for angos | `return {"groups": [g.name for g in request.user.ak_groups.all()]}` |

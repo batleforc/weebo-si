@@ -1,17 +1,17 @@
-# Graph Report - weebo-si  (2026-11-29)
+# Graph Report - weebo-si  (2026-11-30)
 
 ## Corpus Check
-- 628 files · ~368,919 words
+- 640 files · ~374,861 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 100 file(s) not represented in the graph (top: (none) 37, .woff2 18, .tpl 17)
 
 ## Summary
-- 6454 nodes · 7104 edges · 601 communities (558 shown, 43 thin omitted)
+- 6608 nodes · 7257 edges · 616 communities (572 shown, 44 thin omitted)
 - Extraction: 100% EXTRACTED · 0% INFERRED · 0% AMBIGUOUS · INFERRED: 33 edges (avg confidence: 0.9)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `02cd046b`
+- Built from commit: `861e9262`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -156,7 +156,7 @@
 - storage
 - networkProfiles
 - key
-- search.tsx
+- root.tsx
 - endpointAuth
 - container
 - attributes
@@ -223,8 +223,8 @@
 - precache
 - features
 - endpoint-gateway
-- forgejo
 - backend
+- s3
 - levels
 - argoAdminProfile
 - argo
@@ -273,7 +273,7 @@
 - database/index.mdx
 - seccomp.yaml
 - storage
-- auth/sub/values.yaml
+- tls
 - theme
 - container
 - attributes
@@ -299,7 +299,7 @@
 - otlp-http
 - attrs
 - container
-- kind
+- vault
 - containerSecurityContext
 - imageRegistryCredentials
 - secret
@@ -384,7 +384,7 @@
 - batlehub.mdx
 - netpol
 - angos.md
-- dwocPin
+- registryConfig
 - auth
 - batlehub
 - che
@@ -450,7 +450,7 @@
 - components
 - commands
 - components
-- netflow.py
+- clickhouse
 - attributes
 - endpoints
 - attributes
@@ -526,12 +526,12 @@
 - default-password-change
 - grype
 - users
-- podIdentity
+- operator
 - default-source-enrollment
-- vault
+- catalog-teams/values.yaml
 - kubearmor
 - octodoctor best-practices report
-- rustfsPolicies
+- ingress
 - layout
 - memory_limiter
 - protocols
@@ -547,9 +547,9 @@
 - readers
 - traces
 - templateNamespace
-- weeboEmail
+- logger
 - secrets
-- weeboGroups
+- leaves
 - portal/Chart.yaml
 - Protocole de test
 - ciliumNetworkPolicies
@@ -557,7 +557,7 @@
 - comment
 - chart
 - chart
-- token
+- Component weebodevimage
 - Ce qu'il faut respecter dès aujourd'hui
 - eggs.mjs
 - contrat-plateforme.mdx
@@ -599,9 +599,24 @@
 - docs:authflow
 - docs:legacy:run
 - portal
-- podSecurityContext
-- configMap
-- metrics
+- ports
+- weebodevimage.yaml
+- auth
+- catalog-teams/Chart.yaml
+- offers
+- weeboPortail
+- selfService
+- catalog
+- reaches
+- fields
+- decrire-son-projet.mdx
+- extraRules
+- forges
+- waitForMongodb
+- angos
+- catalogTeams
+- forgejoCr
+- workspaceUsage
 
 ## God Nodes (most connected - your core abstractions)
 1. `main()` - 32 edges
@@ -630,7 +645,7 @@
 ## Import Cycles
 - None detected.
 
-## Communities (601 total, 43 thin omitted)
+## Communities (616 total, 44 thin omitted)
 
 ### Community 0 - "Upgrade guidelines"
 Cohesion: 0.04
@@ -717,8 +732,8 @@ Cohesion: 0.29
 Nodes (7): approvedUpgrade, credentialsSecret, name, s3Region, worker, instance, enabled
 
 ### Community 21 - "ingress"
-Cohesion: 0.07
-Nodes (27): enabled, enabled, name, host, paths, ingress, annotations, className (+19 more)
+Cohesion: 0.11
+Nodes (18): host, paths, ingress, annotations, className, customAnnotations, enabled, hosts (+10 more)
 
 ### Community 22 - "env"
 Cohesion: 0.10
@@ -729,8 +744,8 @@ Cohesion: 0.05
 Nodes (36): addons, extraAddons, level, teamLevel, batlehub, server, setupApply, cheNamespace (+28 more)
 
 ### Community 24 - "docs.tsx"
-Cohesion: 0.12
-Nodes (12): baseOptions(), NavLogo(), gitConfig, getPageMarkdownUrl(), ErrorBoundary(), clientLoader, loader(), Page() (+4 more)
+Cohesion: 0.14
+Nodes (12): baseOptions(), NavLogo(), gitConfig, getPageMarkdownUrl(), clientLoader, loader(), Page(), Home() (+4 more)
 
 ### Community 25 - "bundle.yaml"
 Cohesion: 0.08
@@ -749,8 +764,8 @@ Cohesion: 0.08
 Nodes (23): title, url, description, dns, authoritative, bootstrap, fallback, hosts (+15 more)
 
 ### Community 30 - "deployment"
-Cohesion: 0.07
-Nodes (27): annotations, containerSecurityContext, defaultConnections, defaultSources, deploymentAnnotations, env, existingConfigConnectionsKey, existingConfigSecret (+19 more)
+Cohesion: 0.08
+Nodes (24): annotations, containerSecurityContext, defaultConnections, defaultSources, deploymentAnnotations, env, existingConfigConnectionsKey, existingConfigSecret (+16 more)
 
 ### Community 31 - "source.ts"
 Cohesion: 0.15
@@ -853,12 +868,12 @@ Cohesion: 0.18
 Nodes (10): 1. Geler Argo CD et arrêter Forgejo, 2. La base, 2a. Sauvegarde à la demande, 2b. Remplacer le Cluster, 2c. Reporter dans Git, 3. Le volume, 4. Dégeler et relancer, 5. Première sauvegarde du nouveau dossier (+2 more)
 
 ### Community 56 - "dependencies"
-Cohesion: 0.11
-Nodes (17): dependencies, fumadocs-ui@16.17.7, isbot@^5.1.40, lucide-react@^1.17.0, next-themes@^0.4.6, react@^19.2.6, react-dom@^19.2.6, react-router@^7.15.1 (+9 more)
+Cohesion: 0.12
+Nodes (15): dependencies, isbot@^5.1.40, lucide-react@^1.17.0, next-themes@^0.4.6, react@^19.2.6, react-dom@^19.2.6, @react-router/node@^7.15.1, tailwind-merge@^3.6.0 (+7 more)
 
 ### Community 57 - "kubearmorPolicy"
 Cohesion: 0.11
-Nodes (18): kubearmorPolicy, workspaceSelection, baseline, default, enabled, mode, onNotGranted, templates (+10 more)
+Nodes (19): templateRef, kubearmorPolicy, baseline, catalog, default, enabled, mode, namespaceSelector (+11 more)
 
 ### Community 58 - "custom"
 Cohesion: 0.12
@@ -906,15 +921,15 @@ Nodes (12): getMDXComponents(), MDXProvidedComponents, useMDXComponents, cache, 
 
 ### Community 69 - "kind"
 Cohesion: 0.11
-Nodes (20): applications, clickstack, longhorn, accessGroup, enabled, metaLaunchUrl, name, provider (+12 more)
+Nodes (19): clickstack, longhorn, accessGroup, enabled, metaLaunchUrl, name, provider, slug (+11 more)
 
 ### Community 70 - "sub-bis/values.yaml"
 Cohesion: 0.13
 Nodes (14): branch, enabled, key, name, sourceSecret, che, caBundle, enabled (+6 more)
 
 ### Community 71 - "operator"
-Cohesion: 0.09
-Nodes (23): extraRules, name, redirectUris, vaultPath, allowedKinds, allowedUsers, effect, namespaces (+15 more)
+Cohesion: 0.08
+Nodes (24): name, redirectUris, vaultPath, others, username, vaultPath, emailDomain, enabled (+16 more)
 
 ### Community 72 - "weebo_admin.yaml"
 Cohesion: 0.14
@@ -953,20 +968,20 @@ Cohesion: 0.20
 Nodes (10): container, command, cpuLimit, cpuRequest, image, memoryLimit, memoryRequest, volumeMounts (+2 more)
 
 ### Community 81 - "extraConfig"
-Cohesion: 0.11
-Nodes (19): ttl, asynchronous_metric_log, keep_alive_timeout, max_concurrent_queries, max_connections, metric_log, part_log, query_log (+11 more)
+Cohesion: 0.14
+Nodes (14): ttl, asynchronous_metric_log, keep_alive_timeout, max_concurrent_queries, max_connections, metric_log, part_log, query_log (+6 more)
 
 ### Community 82 - "requests"
 Cohesion: 0.15
 Nodes (14): additionalArgs, resources, schedule, resources, tasks, cpu, memory, cpu (+6 more)
 
 ### Community 83 - "ports"
-Cohesion: 0.22
-Nodes (9): enabled, enabled, enabled, ports, jaeger-compact, jaeger-grpc, jaeger-thrift, zipkin (+1 more)
+Cohesion: 0.14
+Nodes (14): enabled, enabled, enabled, containerPort, enabled, protocol, servicePort, ports (+6 more)
 
 ### Community 84 - "rustfs/values.yaml"
-Cohesion: 0.14
-Nodes (13): commonLabels, enableServiceLinks, extraEnv, extraManifests, fullnameOverride, imagePullSecrets, nameOverride, nodeSelector (+5 more)
+Cohesion: 0.11
+Nodes (17): commonLabels, enableServiceLinks, extraEnv, extraManifests, fullnameOverride, imagePullSecrets, nameOverride, nodeSelector (+9 more)
 
 ### Community 85 - "gatewayApi"
 Cohesion: 0.14
@@ -1017,12 +1032,12 @@ Cohesion: 0.11
 Nodes (18): enabled, enabled, enabled, enabled, extractAllPodAnnotations, extractAllPodLabels, enabled, enabled (+10 more)
 
 ### Community 97 - "hyperdx"
-Cohesion: 0.08
-Nodes (24): enabled, spec, hyperdx, autoscaling, ingress, networkPolicy, podDisruptionBudget, ports (+16 more)
+Cohesion: 0.13
+Nodes (15): enabled, spec, hyperdx, autoscaling, networkPolicy, podDisruptionBudget, promql, serviceAccount (+7 more)
 
 ### Community 98 - "spec"
-Cohesion: 0.11
-Nodes (21): clickhouse, cluster, enabled, keeper, nativePort, port, prometheus, spec (+13 more)
+Cohesion: 0.18
+Nodes (13): keeper, spec, accessModes, resources, storageClassName, spec, name, policy (+5 more)
 
 ### Community 99 - "rustfs/Chart.yaml"
 Cohesion: 0.15
@@ -1073,24 +1088,24 @@ Cohesion: 0.17
 Nodes (12): vault, enabled, enabled, namespacePolicy, secretStore, tls, vault, enabled (+4 more)
 
 ### Community 111 - "oauth2"
-Cohesion: 0.17
-Nodes (12): matchingMode, url, accessTokenValidity, allowedRedirectUris, authorizationFlow, clientId, clientType, grantTypes (+4 more)
+Cohesion: 0.14
+Nodes (15): matchingMode, url, provider, accessTokenValidity, allowedRedirectUris, authorizationFlow, clientId, clientType (+7 more)
 
 ### Community 112 - "items"
-Cohesion: 0.18
-Nodes (12): email_verified, items, attributes, crName, email, groupRefs, isActive, isSuperuser (+4 more)
+Cohesion: 0.13
+Nodes (17): email_verified, enabled, items, identity, groups, users, attributes, crName (+9 more)
 
 ### Community 113 - "features"
-Cohesion: 0.15
-Nodes (13): imageRewrite, enabled, mode, namespaceSelector, rules, namespaceSelector, hardening.weebo.io/workspace-namespace, weebo.io/team (+5 more)
+Cohesion: 0.12
+Nodes (17): imageRewrite, policyGuard, enabled, mode, namespaceSelector, rules, hardening.weebo.io/workspace-namespace, weebo.io/team (+9 more)
 
 ### Community 114 - "che-code-fast-weebo.yaml"
 Cohesion: 0.29
 Nodes (7): component, commands, apply, exec, id, commandLine, component
 
 ### Community 115 - "oidc"
-Cohesion: 0.13
-Nodes (15): batleforc-org, batlehub, weebo-si, weebo-si-operator, oidc, batleforc, adminGroup, discoveryUrl (+7 more)
+Cohesion: 0.12
+Nodes (17): batleforc-org, batlehub, mobile, weebo, weebo-si, weebo-si-operator, oidc, batleforc (+9 more)
 
 ### Community 116 - "storage/values.yaml"
 Cohesion: 0.08
@@ -1125,24 +1140,24 @@ Cohesion: 0.07
 Nodes (31): links(), Alternatives considérées, Architecture, Aujourd'hui, Ce qui change dans weebo-si, Ce qui est installé, Changelog, Contrat d'une brique cible (+23 more)
 
 ### Community 124 - "3. Les checks"
-Cohesion: 0.09
-Nodes (21): 1. Les principes, 2. Le schéma des jobs, 3.10 `outdated` : versions en retard ⚪, 3.11 `code` et hygiène 🔴, 3.12 `postmortem` (mlab.sh) : outillage et dépendances 🟠, 3.1 `render` : rendu correct des charts 🔴, 3.2 `schema` : manifestes valides pour le cluster 🔴, 3.3 `admission` : ce que le cluster refuserait 🟠 (+13 more)
+Cohesion: 0.11
+Nodes (17): 1. Les principes, 2. Le schéma des jobs, 3.10 `outdated` : versions en retard ⚪, 3.12 `postmortem` (mlab.sh) : outillage et dépendances 🟠, 3.1 `render` : rendu correct des charts 🔴, 3.2 `schema` : manifestes valides pour le cluster 🔴, 3.3 `admission` : ce que le cluster refuserait 🟠, 3.5 `access` : anomalies d'habilitation 🔴 (+9 more)
 
 ### Community 125 - "vault"
 Cohesion: 0.10
 Nodes (20): argocd.argoproj.io/sync-wave, apiVersion, kubernetes, key, name, kind, mountPath, role (+12 more)
 
 ### Community 126 - "weebo-npmrc"
-Cohesion: 0.10
-Nodes (20): controller.devfile.io/mount-as, controller.devfile.io/mount-path, ecosystem, sources, .npmrc, registryConfig, controller.devfile.io/mount-to-devworkspace, catalog (+12 more)
+Cohesion: 0.18
+Nodes (11): controller.devfile.io/mount-as, controller.devfile.io/mount-path, .npmrc, controller.devfile.io/mount-to-devworkspace, templates, weebo-npmrc, annotations, apiVersion (+3 more)
 
 ### Community 127 - "restauration/batlehub.mdx"
 Cohesion: 0.20
 Nodes (9): 1. Geler Argo CD et arrêter batlehub, 2. Sauvegarde à la demande, 3. Remplacer le Cluster, 4. Reporter dans Git, 5. Vider le cache, 6. Dégeler et relancer, 7. Première sauvegarde du nouveau dossier, Avant de commencer (+1 more)
 
 ### Community 128 - "features"
-Cohesion: 0.15
-Nodes (13): allowedProjects, allowedRepoUrls, applicationNamespace, features, identity, policyGuard, che, enabled (+5 more)
+Cohesion: 0.12
+Nodes (16): allowedProjects, allowedRepoUrls, applicationNamespace, features, identity, podIdentity, che, enabled (+8 more)
 
 ### Community 129 - "gateway"
 Cohesion: 0.18
@@ -1185,16 +1200,16 @@ Cohesion: 0.20
 Nodes (10): storage, path, size, storageClassName, bucket, region, url, filesystem (+2 more)
 
 ### Community 139 - "networkProfiles"
-Cohesion: 0.22
-Nodes (9): imagePolicy, default, enabled, mode, onNotGranted, platform, variables, builtin (+1 more)
+Cohesion: 0.15
+Nodes (13): imagePolicy, default, enabled, mode, onNotGranted, platform, variables, workspaceSelection (+5 more)
 
 ### Community 140 - "key"
-Cohesion: 0.13
-Nodes (16): anonymous, delegation, key, name, namespace, patterns, restricted, templateRef (+8 more)
+Cohesion: 0.14
+Nodes (15): anonymous, delegation, ecosystem, key, name, namespace, patterns, restricted (+7 more)
 
-### Community 141 - "search.tsx"
-Cohesion: 0.50
-Nodes (4): DefaultSearchDialog(), initOrama(), @orama/orama@^3.1.18, @orama/orama
+### Community 141 - "root.tsx"
+Cohesion: 0.21
+Nodes (6): DefaultSearchDialog(), initOrama(), ErrorBoundary(), NotFound(), @orama/orama@^3.1.18, @orama/orama
 
 ### Community 142 - "endpointAuth"
 Cohesion: 0.20
@@ -1253,8 +1268,8 @@ Cohesion: 0.22
 Nodes (8): clientSecret, key, name, vaultKey, vaultProperty, sessionKeys, key, name
 
 ### Community 156 - "hardening/values.yaml"
-Cohesion: 0.17
-Nodes (11): branch, config, endpointAuthErrorPage, enabled, query, status, forgejoTokens, enabled (+3 more)
+Cohesion: 0.12
+Nodes (15): branch, config, endpointAuthErrorPage, enabled, query, status, forgejoTokens, enabled (+7 more)
 
 ### Community 157 - "operator/kustomization.yaml"
 Cohesion: 0.15
@@ -1301,8 +1316,8 @@ Cohesion: 0.14
 Nodes (14): storage.wiredTiger.engineConfig.journalCompressor, modes, spec, authentication, additionalMongodConfig, members, security, statefulSet (+6 more)
 
 ### Community 168 - "otel-collector"
-Cohesion: 0.20
-Nodes (10): mountPath, name, readOnly, otel-collector, enabled, extraVolumeMounts, mode, podAnnotations (+2 more)
+Cohesion: 0.13
+Nodes (15): name, optional, mountPath, name, readOnly, configMap, name, otel-collector (+7 more)
 
 ### Community 169 - "cheUsersProject"
 Cohesion: 0.14
@@ -1333,8 +1348,8 @@ Cohesion: 0.25
 Nodes (7): config, pulumi:tags, description, name, value, runtime, pulumi:template
 
 ### Community 176 - "app/values.yaml"
-Cohesion: 0.22
-Nodes (8): angos, enabled, project, branch, lockDefaultProject, repo, traefik, ips
+Cohesion: 0.33
+Nodes (5): branch, lockDefaultProject, repo, traefik, ips
 
 ### Community 177 - "auth/main/values.yaml"
 Cohesion: 0.29
@@ -1349,8 +1364,8 @@ Cohesion: 0.22
 Nodes (9): Credentials courts, Durcir Che lui-même, Encadrer l'accès admin aux workspaces, Git par Forgejo uniquement, Images signées ou scannées, Isolation Kata (piste pour plus tard), Phase 10 · Aller plus loin, Sauvegardes et durée de vie des workspaces (+1 more)
 
 ### Community 180 - "authflow.py"
-Cohesion: 0.10
-Nodes (29): ancestors(), app_label(), argo_page(), argo_visibility(), authentik(), bindings(), Chart, collect() (+21 more)
+Cohesion: 0.09
+Nodes (32): 3.11 `code` et hygiène 🔴, 6. Le déploiement par phases, ancestors(), app_label(), argo_page(), argo_visibility(), authentik(), bindings() (+24 more)
 
 ### Community 181 - "requests"
 Cohesion: 0.25
@@ -1361,8 +1376,8 @@ Cohesion: 0.09
 Nodes (21): branch, ciliumNetworkPolicies, enabled, policies, toEndpoints, toEntities, toPorts, kubearmor (+13 more)
 
 ### Community 183 - "foundation"
-Cohesion: 0.18
-Nodes (11): foundation, enabled, namespacePolicy, secretStore, url, allowedNamespaces, enabled, enabled (+3 more)
+Cohesion: 0.12
+Nodes (16): foundation, enabled, namespacePolicy, secretStore, token, url, allowedNamespaces, enabled (+8 more)
 
 ### Community 185 - "postgres"
 Cohesion: 0.25
@@ -1434,7 +1449,7 @@ Nodes (10): apiVersion, appVersion, dependencies, name, repository, version, des
 
 ### Community 203 - "angos"
 Cohesion: 0.25
-Nodes (8): accessGroup, enabled, metaIcon, metaLaunchUrl, name, provider, slug, angos
+Nodes (8): accessGroup, enabled, metaIcon, metaLaunchUrl, name, secretTargets, slug, angos
 
 ### Community 204 - "attributes"
 Cohesion: 0.20
@@ -1445,32 +1460,32 @@ Cohesion: 0.33
 Nodes (6): precache, enabled, image, images, platform, schedule
 
 ### Community 206 - "features"
-Cohesion: 0.22
-Nodes (9): allowedGroupRefs, groupRefs, authentik, weebo, displayName, features, identity, namespaceSelector (+1 more)
+Cohesion: 0.12
+Nodes (17): allowedGroupRefs, groupRefs, default, enabled, mode, namespaceSelection, namespaceSelector, onMissingTarget (+9 more)
 
 ### Community 207 - "endpoint-gateway"
 Cohesion: 0.25
 Nodes (8): endpoint-gateway, accessGroup, enabled, metaIcon, metaLaunchUrl, name, provider, slug
 
-### Community 208 - "forgejo"
-Cohesion: 0.25
-Nodes (8): forgejo, accessGroup, enabled, metaIcon, metaLaunchUrl, name, provider, slug
+### Community 208 - "backend"
+Cohesion: 0.16
+Nodes (17): forgejo, secretTargets, secretTargets, secretTargets, secretTargets, accessGroup, enabled, metaIcon (+9 more)
 
-### Community 209 - "backend"
-Cohesion: 0.17
-Nodes (16): secretTargets, s3, secretTargets, secretTargets, secretTargets, secretTargets, accessGroup, enabled (+8 more)
+### Community 209 - "s3"
+Cohesion: 0.25
+Nodes (8): s3, accessGroup, enabled, metaIcon, metaLaunchUrl, name, secretTargets, slug
 
 ### Community 210 - "levels"
 Cohesion: 0.14
 Nodes (14): levels, owner, read, token-writer, write, data, metadata, versions (+6 more)
 
 ### Community 211 - "argoAdminProfile"
-Cohesion: 0.29
-Nodes (7): crName, description, enabled, expression, name, scopeName, argoAdminProfile
+Cohesion: 0.06
+Nodes (36): crName, description, enabled, expression, name, scopeName, crName, description (+28 more)
 
 ### Community 212 - "argo"
-Cohesion: 0.25
-Nodes (8): argo, accessGroup, enabled, metaIcon, metaLaunchUrl, name, secretTargets, slug
+Cohesion: 0.22
+Nodes (9): argo, accessGroup, enabled, metaIcon, metaLaunchUrl, name, provider, secretTargets (+1 more)
 
 ### Community 214 - "batlehub/Chart.yaml"
 Cohesion: 0.18
@@ -1648,9 +1663,9 @@ Nodes (5): architectures, defaultAction, syscalls, action, names
 Cohesion: 0.33
 Nodes (6): enabled, enabled, project, storage, local, main
 
-### Community 258 - "auth/sub/values.yaml"
+### Community 258 - "tls"
 Cohesion: 0.22
-Nodes (8): flows, enabled, identity, groups, users, instanceRef, scopeMappings, enabled
+Nodes (9): enabled, enabled, name, tls, certManager, crt, enabled, existingSecret (+1 more)
 
 ### Community 259 - "theme"
 Cohesion: 0.14
@@ -1752,9 +1767,9 @@ Nodes (26): authentication, denied_action, designation, device_classes, evaluate
 Cohesion: 0.15
 Nodes (13): container, command, cpuLimit, cpuRequest, env, image, memoryLimit, memoryRequest (+5 more)
 
-### Community 284 - "kind"
-Cohesion: 0.20
-Nodes (10): vault, provider, kind, provider, accessGroup, metaIcon, name, provider (+2 more)
+### Community 284 - "vault"
+Cohesion: 0.14
+Nodes (14): vault, vault, accessGroup, address, enabled, kubernetesAuthMount, kubernetesAuthRole, metaIcon (+6 more)
 
 ### Community 285 - "containerSecurityContext"
 Cohesion: 0.33
@@ -1789,8 +1804,8 @@ Cohesion: 0.25
 Nodes (7): Applications → flux d'autorisation, Blueprints, Flux, Flux de la marque, weebo - admin step-up, weebo - admin step-up notifications, Étapes déclarées
 
 ### Community 293 - "openbao"
-Cohesion: 0.22
-Nodes (9): openbao, accessGroup, enabled, metaIcon, metaLaunchUrl, name, provider, secretTargets (+1 more)
+Cohesion: 0.25
+Nodes (8): openbao, accessGroup, enabled, metaIcon, metaLaunchUrl, name, provider, slug
 
 ### Community 294 - "kubeAuth"
 Cohesion: 0.40
@@ -1861,8 +1876,8 @@ Cohesion: 0.33
 Nodes (5): Ce qui bloque aujourd'hui, De quoi il s'agit, Inventaire, Ordre proposé, `/var/local-path-provisioner`
 
 ### Community 311 - "operatorNetworkPolicy"
-Cohesion: 0.18
-Nodes (13): enabled, forgejo, vault, toEndpoints, toPorts, operatorNetworkPolicy, egress, enabled (+5 more)
+Cohesion: 0.24
+Nodes (10): enabled, forgejo, vault, toEndpoints, toPorts, egress, matchLabels, ports (+2 more)
 
 ### Community 312 - "groupes.mdx"
 Cohesion: 0.25
@@ -1905,8 +1920,8 @@ Cohesion: 0.40
 Nodes (4): batlehub-theme, Deploy, Output, What to edit
 
 ### Community 322 - "re"
-Cohesion: 0.17
-Nodes (12): 1. Pousser les charts, 2. Appliquer Pulumi, 3. Verrouiller default, Ce qui change, Retour arrière, À vérifier à la main, apiserver(), argocd() (+4 more)
+Cohesion: 0.16
+Nodes (16): 1. Pousser les charts, 2. Appliquer Pulumi, 3. Verrouiller default, Ce qui change, Retour arrière, À vérifier à la main, apiserver(), argocd() (+8 more)
 
 ### Community 323 - "talosctl"
 Cohesion: 0.40
@@ -2053,24 +2068,24 @@ Cohesion: 0.08
 Nodes (25): memory, cpu, memory, limits.memory, persistentvolumeclaims, pods, requests.cpu, requests.memory (+17 more)
 
 ### Community 360 - "portal/values.yaml"
-Cohesion: 0.04
-Nodes (45): enabled, namespace, url, caConfigMap, clientId, issuer, kubeAudience, oidcSecret (+37 more)
+Cohesion: 0.17
+Nodes (11): branch, chart, name, repoURL, version, portal, dns, project (+3 more)
 
 ### Community 361 - "network-flows/auth.mdx"
 Cohesion: 0.40
 Nodes (4): Flux, Flux ouverts par d'autres applications, Légende, Politiques
 
 ### Community 362 - "batlehub"
-Cohesion: 0.22
-Nodes (9): batlehub, accessGroup, enabled, metaIcon, metaLaunchUrl, name, provider, secretTargets (+1 more)
+Cohesion: 0.25
+Nodes (8): batlehub, accessGroup, enabled, metaIcon, metaLaunchUrl, name, provider, slug
 
 ### Community 367 - "netpol"
 Cohesion: 0.40
 Nodes (5): cidr, fromCIDRSet, netpol, enabled, ingress
 
-### Community 369 - "dwocPin"
-Cohesion: 0.15
-Nodes (13): default, enabled, mode, namespaceSelection, namespaceSelector, onMissingTarget, dwocPin, namespaceSelection (+5 more)
+### Community 369 - "registryConfig"
+Cohesion: 0.18
+Nodes (11): registryConfig, namespaceSelection, namespaceSelection, annotation, namespaceSelection, namespaceSelection, default, enabled (+3 more)
 
 ### Community 370 - "auth"
 Cohesion: 0.67
@@ -2169,8 +2184,8 @@ Cohesion: 0.25
 Nodes (8): editors, custom, default, upstream, hide, hideAll, known, show
 
 ### Community 421 - "selector_name"
-Cohesion: 0.13
-Nodes (12): 3.4 `network` : moindre privilège réseau 🔴, all_edges(), cilium_edges(), cilium_peer(), is_template(), k8s_edges(), peers_of(), open_egress() (+4 more)
+Cohesion: 0.10
+Nodes (20): 3.4 `network` : moindre privilège réseau 🔴, all_edges(), backends(), cilium_edges(), cilium_peer(), is_template(), k8s_edges(), peers_of() (+12 more)
 
 ### Community 422 - "kubearmor"
 Cohesion: 0.33
@@ -2264,9 +2279,9 @@ Nodes (7): component, commands, apply, exec, id, commandLine, component
 Cohesion: 0.29
 Nodes (7): app.kubernetes.io/component, app.kubernetes.io/part-of, controller.devfile.io/container-contribution, components, attributes, name, volume
 
-### Community 445 - "netflow.py"
-Cohesion: 0.15
-Nodes (13): nid(), backends(), esc(), main(), mermaid(), node_id(), page(), policies() (+5 more)
+### Community 445 - "clickhouse"
+Cohesion: 0.25
+Nodes (8): clickhouse, cluster, enabled, nativePort, port, prometheus, enabled, port
 
 ### Community 446 - "attributes"
 Cohesion: 0.33
@@ -2421,8 +2436,8 @@ Cohesion: 0.27
 Nodes (6): enabled, cilium, networkProfiles, podIdentity, webhooks, enabled
 
 ### Community 484 - "che"
-Cohesion: 0.05
-Nodes (44): extraAddons, level, prune, selfHeal, active, che, email, team (+36 more)
+Cohesion: 0.04
+Nodes (49): extraAddons, level, prune, selfHeal, active, che, email, team (+41 more)
 
 ### Community 485 - "auth"
 Cohesion: 0.50
@@ -2553,8 +2568,8 @@ Cohesion: 0.29
 Nodes (6): Ce que Talos fournit, Ce que ça change au quotidien, Chiffrement du disque sans TPM, En bref, Le matériel, Recommandation
 
 ### Community 518 - "deviceCode"
-Cohesion: 0.25
-Nodes (8): authentication, crName, designation, enabled, name, slug, title, deviceCode
+Cohesion: 0.17
+Nodes (11): applications, authentication, crName, designation, enabled, name, slug, title (+3 more)
 
 ### Community 519 - "default-password-change"
 Cohesion: 0.50
@@ -2568,17 +2583,17 @@ Nodes (7): grype, trivy, repository, tag, engineImages, repository, tag
 Cohesion: 0.22
 Nodes (9): name, db, name, users, db, name, passwordSecretRef, roles (+1 more)
 
-### Community 522 - "podIdentity"
-Cohesion: 0.25
-Nodes (8): podIdentity, enabled, exemptDwocKeys, grantGroupZero, mode, namespaceSelector, runAsGroup, runAsUser
+### Community 522 - "operator"
+Cohesion: 0.08
+Nodes (24): enabled, enabled, namespace, url, enabled, enabled, enabled, branchProtection (+16 more)
 
 ### Community 523 - "default-source-enrollment"
 Cohesion: 0.50
 Nodes (4): default-source-enrollment, authentication, designation, name
 
-### Community 524 - "vault"
-Cohesion: 0.29
-Nodes (7): vault, address, enabled, kubernetesAuthMount, kubernetesAuthRole, mount, pathPrefix
+### Community 524 - "catalog-teams/values.yaml"
+Cohesion: 0.09
+Nodes (21): branch, componentQuota, forgejoOrganizations, enabled, quota, declarationRepo, members, targetRevision (+13 more)
 
 ### Community 525 - "kubearmor"
 Cohesion: 0.67
@@ -2588,9 +2603,9 @@ Nodes (3): kubearmor, enabled, project
 Cohesion: 0.29
 Nodes (6): octodoctor best-practices report, Step 1: locate or download the binary, Step 2: directory mode, Step 3: cluster export mode, Step 4: run it and read the exit code, Step 5: summarize the report
 
-### Community 527 - "rustfsPolicies"
-Cohesion: 0.29
-Nodes (7): crName, description, enabled, expression, name, scopeName, rustfsPolicies
+### Community 527 - "ingress"
+Cohesion: 0.40
+Nodes (5): ingress, additionalIngresses, annotations, enabled, spec
 
 ### Community 528 - "layout"
 Cohesion: 0.33
@@ -2652,17 +2667,13 @@ Nodes (4): traces, exporters, processors, receivers
 Cohesion: 0.40
 Nodes (5): resourceQuotas, rbac, templateNamespace, create, name
 
-### Community 543 - "weeboEmail"
-Cohesion: 0.29
-Nodes (7): weeboEmail, crName, description, enabled, expression, name, scopeName
+### Community 543 - "logger"
+Cohesion: 0.40
+Nodes (5): count, level, size, logger, settings
 
 ### Community 544 - "secrets"
 Cohesion: 0.33
 Nodes (6): secrets, CLICKHOUSE_ADMIN_PASSWORD, CLICKHOUSE_APP_PASSWORD, CLICKHOUSE_PASSWORD, HYPERDX_API_KEY, MONGODB_PASSWORD
-
-### Community 545 - "weeboGroups"
-Cohesion: 0.29
-Nodes (7): weeboGroups, crName, description, enabled, expression, name, scopeName
 
 ### Community 546 - "portal/Chart.yaml"
 Cohesion: 0.18
@@ -2692,9 +2703,9 @@ Nodes (5): name, repoURL, version, chart, chart
 Cohesion: 0.60
 Nodes (5): chart, name, repoURL, version, chart
 
-### Community 554 - "token"
-Cohesion: 0.40
-Nodes (5): token, refreshInterval, secretName, vaultKey, vaultProperty
+### Community 554 - "Component weebodevimage"
+Cohesion: 0.15
+Nodes (15): apiVersion, kind, metadata, spec, apiVersion, kind, metadata, spec (+7 more)
 
 ### Community 556 - "Ce qu'il faut respecter dès aujourd'hui"
 Cohesion: 0.25
@@ -2801,8 +2812,8 @@ Cohesion: 0.50
 Nodes (3): fumadocs-mdx@15.4.9, docs, fumadocs-mdx
 
 ### Community 584 - "forgejo/values.yaml"
-Cohesion: 0.33
-Nodes (5): branch, project, repo, traefik, ips
+Cohesion: 0.22
+Nodes (8): branch, operatorNetworkPolicy, enabled, kind, project, repo, traefik, ips
 
 ### Community 586 - "default-provider-invalidation-flow"
 Cohesion: 0.50
@@ -2852,27 +2863,87 @@ Nodes (3): cmds, desc, docs:legacy:run
 Cohesion: 0.67
 Nodes (3): portal, enabled, project
 
-### Community 598 - "podSecurityContext"
+### Community 598 - "ports"
 Cohesion: 0.50
-Nodes (4): podSecurityContext, fsGroup, runAsGroup, runAsUser
+Nodes (4): ports, api, app, opamp
 
-### Community 600 - "configMap"
-Cohesion: 0.40
-Nodes (5): name, optional, configMap, name, extraVolumes
+### Community 599 - "weebodevimage.yaml"
+Cohesion: 0.17
+Nodes (11): apiVersion, kind, forge, slug, metadata, name, namespace, spec (+3 more)
 
-### Community 601 - "metrics"
-Cohesion: 0.40
-Nodes (5): containerPort, enabled, protocol, servicePort, metrics
+### Community 600 - "auth"
+Cohesion: 0.17
+Nodes (12): caConfigMap, caKey, clientId, issuer, kubeAudience, oidcSecret, sessionSecret, enabled (+4 more)
+
+### Community 601 - "catalog-teams/Chart.yaml"
+Cohesion: 0.18
+Nodes (10): apiVersion, appVersion, dependencies, name, repository, version, description, name (+2 more)
+
+### Community 602 - "offers"
+Cohesion: 0.25
+Nodes (8): group, kind, version, file, id, kind, title, offers
+
+### Community 603 - "weeboPortail"
+Cohesion: 0.25
+Nodes (8): app.kubernetes.io/name, enabled, traefik, labels, namespace, port, weeboPortail, networkPolicy
+
+### Community 604 - "selfService"
+Cohesion: 0.25
+Nodes (8): branch, enabled, forge, forgeUrl, oauthSecret, openPullRequests, teamRepo, selfService
+
+### Community 605 - "catalog"
+Cohesion: 0.29
+Nodes (7): platformAppProjects, platformNamespace, platformOwnerGroup, publicNamespace, publicReadersGroup, unclaimedNamespace, catalog
+
+### Community 606 - "reaches"
+Cohesion: 0.29
+Nodes (7): ciliumNetworkPolicies, reaches, matchLabels, app.kubernetes.io/name, endpointSelector, hosts, namespace
+
+### Community 607 - "fields"
+Cohesion: 0.29
+Nodes (7): default, label, path, required, type, values, fields
+
+### Community 608 - "decrire-son-projet.mdx"
+Cohesion: 0.33
+Nodes (5): 1. Le `Component`, dans le dépôt de déclaration de la team, 2. Le `catalog-info.yaml`, à la racine du dépôt, 3. Lire le résultat, 4. Rattacher une brique à son projet, 5. Retirer un projet
+
+### Community 609 - "extraRules"
+Cohesion: 0.33
+Nodes (6): extraRules, allowedKinds, allowedUsers, effect, namespaces, allowList
+
+### Community 610 - "forges"
+Cohesion: 0.33
+Nodes (6): allowedOwners, baseUrl, id, kind, pollSeconds, forges
+
+### Community 611 - "waitForMongodb"
+Cohesion: 0.67
+Nodes (3): waitForMongodb, image, pullPolicy
+
+### Community 612 - "angos"
+Cohesion: 0.67
+Nodes (3): angos, enabled, project
+
+### Community 613 - "catalogTeams"
+Cohesion: 0.67
+Nodes (3): catalogTeams, enabled, project
+
+### Community 614 - "forgejoCr"
+Cohesion: 0.67
+Nodes (3): enabled, forge, forgejoCr
+
+### Community 615 - "workspaceUsage"
+Cohesion: 0.67
+Nodes (3): workspaceUsage, enabled, longhornNamespace
 
 ## Knowledge Gaps
 - **7 isolated node(s):** `KUBECONFIG`, `0.pulumi-conf`, `kubernetes-ovh-go`, `weebo.poc/requestid`, `KUBECONFIG` (+2 more)
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 4169 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **43 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 4278 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **44 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `applications` connect `kind` to `argo-admin`, `auth/sub/values.yaml`, `openbao`, `batlehub`, `angos`, `kube-admin`, `endpoint-gateway`, `forgejo`, `backend`, `backend`, `argo`, `che`, `kind`?**
+- **Why does `applications` connect `deviceCode` to `argo-admin`, `kind`, `openbao`, `batlehub`, `angos`, `kube-admin`, `endpoint-gateway`, `backend`, `s3`, `backend`, `argo`, `che`, `vault`?**
   _High betweenness centrality (0.002) - this node is a cross-community bridge._
 - **Are the 3 inferred relationships involving `main()` (e.g. with `.edge()` and `.node()`) actually correct?**
   _`main()` has 3 INFERRED edges - model-reasoned connections that need verification._
@@ -2880,9 +2951,9 @@ _Questions this graph is uniquely positioned to answer:_
   _7 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `Upgrade guidelines` be split into smaller, more focused modules?**
   _Cohesion score 0.04081632653061224 - nodes in this community are weakly interconnected._
-- **Why does `brand` connect `brand` to `auth/sub/values.yaml`, `builtin`?**
-  _High betweenness centrality (0.002) - this node is a cross-community bridge._
+- **Why does `fumadocs-core` connect `source.ts` to `fumadocs-mdx`, `react-router.config.ts`, `root.tsx`, `0.docs/package.json`, `docs.tsx`?**
+  _High betweenness centrality (0.001) - this node is a cross-community bridge._
 - **Should `rustfs` be split into smaller, more focused modules?**
   _Cohesion score 0.044444444444444446 - nodes in this community are weakly interconnected._
-- **Why does `forgejo` connect `forgejo` to `token`, `s3`, `chart`, `forgejo/values.yaml`, `resources`, `backup`, `oidc`, `postgres`?**
+- **Why does `podSecurity` connect `podSecurity` to `features`, `registryConfig`, `features`, `features`?**
   _High betweenness centrality (0.001) - this node is a cross-community bridge._

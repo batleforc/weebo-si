@@ -472,6 +472,25 @@ scopeMappings:
     description: "Weebo group membership, for angos"
     expression: |
       return {"groups": [g.name for g in request.user.ak_groups.all()]}
+  # The groups of the cluster's Dex only (che-cluster provider), hence of the
+  # apiserver: inherited ones included. A member of weebo_admin is one of
+  # weebo_moderator and weebo_user too, and the RBAC names those
+  # (labsso:weebo_user for the portal's catalog), while the apiserver filters
+  # weebo_admin itself out outside the step-up (1.pulu-init). A new admin then
+  # needs weebo_admin alone in its groupRefs.
+  # A mapping of its own, so no other application's claim changes, and a
+  # claim of its own, `kube_groups`: the built-in 'profile' mapping runs next
+  # to it and writes `groups` with the direct groups, and authentik APPENDS two
+  # lists written to the same key, so a direct group would arrive twice.
+  # dex.yaml's weebo connector reads this claim (claimMapping.groups).
+  kubeGroups:
+    enabled: true
+    crName: kube-groups
+    name: "kube groups"
+    scopeName: groups
+    description: "Group membership for the apiserver, inherited groups included"
+    expression: |
+      return {"kube_groups": [g.name for g in request.user.all_groups()]}
 
 # ---------------------------------------------------------------------------
 # Phases 3 and 4 -- applications and their access policies.
@@ -682,6 +701,9 @@ applications:
         grantTypes: ["authorization_code"]
         propertyMappings:
           - "weebo email"
+          # Runs on the `groups` scope, which dex.yaml's weebo connector
+          # (auth/main) asks for: the inherited groups for the apiserver.
+          - "kube groups"
           - "authentik default OAuth Mapping: OpenID 'profile'"
           - "authentik default OAuth Mapping: OpenID 'openid'"
           - "authentik default OAuth Mapping: OpenID 'offline_access'"
