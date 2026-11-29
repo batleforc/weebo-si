@@ -1,0 +1,50 @@
+{{- range .Values.weeboPortail.operator.forges }}
+{{- if and (eq .id "forgejo") (eq (.kind | default "forgejo") "forgejo") }}
+---
+# The catalog operator's read token for Forgejo (RFC 0007 §7.4, threat T11),
+# declared instead of pasted into Vault: weebo-forgejo creates the bot, mints
+# the token and writes it to mv/portal/forges/forgejo, where
+# templates/secrets.yaml reads it. Admission needs the `portal` rules of
+# operator.allowList.extraRules and the path grant of operator.vault in
+# 2.argo/helm/forgejo (same user name, same path).
+#
+# The account can change nothing: a bot (no password, no web login), no
+# repository nor organization of its own, and a token that only reads
+# repositories. Not `restricted`: it must see the public repositories of
+# allowedOwners. A private repository needs the bot added to it.
+apiVersion: forgejo.weebo.io/v1alpha1
+kind: ForgejoUser
+metadata:
+  name: portal-catalog-reader
+  namespace: {{ $.Release.Namespace }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  username: portal-catalog-reader
+  email: portal-catalog-reader@weebo.internal
+  fullName: "Portal catalog reader"
+  bot: true
+  maxRepoCreation: 0
+  allowCreateOrganization: false
+  visibility: private
+  deletionPolicy: Delete
+---
+apiVersion: forgejo.weebo.io/v1alpha1
+kind: ForgejoAccessToken
+metadata:
+  name: portal-catalog-reader
+  namespace: {{ $.Release.Namespace }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  userRef:
+    name: portal-catalog-reader
+  scopes: ["read:repository"]
+  secretTargets:
+    - backend: vault
+      name: portal-catalog-reader
+      path: portal/forges/forgejo
+{{- end }}
+{{- end }}

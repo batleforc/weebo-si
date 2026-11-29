@@ -411,6 +411,14 @@ operator:
         namespaces: [portal]
         allowedKinds: [ForgejoUser, ForgejoOAuth2Application]
         allowedUsers: [portal-oauth-owner]
+      # The catalog operator's read token (2.argo/helm/portal,
+      # templates/forge-reader.yaml): the bot portal-catalog-reader and its
+      # ForgejoAccessToken. That user alone, so the namespace cannot mint a
+      # token for anyone else.
+      - effect: Allow
+        namespaces: [portal]
+        allowedKinds: [ForgejoUser, ForgejoAccessToken]
+        allowedUsers: [portal-catalog-reader]
 
   # OAuth2 applications for apps that sign in with Forgejo
   # (templates/operator/oauth2-applications.yaml), one
@@ -470,6 +478,10 @@ operator:
       # operator.oauth2Applications.che, read by Che's forgejo-secret.yaml.
       - namespaces: [forgejo]
         paths: [eclipse-che/forgejo]
+      # The catalog operator's read token (2.argo/helm/portal,
+      # templates/forge-reader.yaml), read by the portal's ExternalSecret.
+      - namespaces: [portal]
+        paths: [portal/forges/forgejo]
     # Other KV mounts a CR may write to through `secretTargets[].mount`, only
     # at the paths their grants open. `users`, in OpenBao's namespace `users`
     # (RFC 0007): a user's token at users/<username>/forgejo-token and nothing
