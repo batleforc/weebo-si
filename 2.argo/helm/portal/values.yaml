@@ -129,7 +129,7 @@ weeboPortail:
   # 2.argo/helm/catalog-teams/values.yaml). The operator reads each team
   # repository's main with the `forge` read token (forges[0] above).
   selfService:
-    enabled: false
+    enabled: true
     forge: forgejo
     forgeUrl: https://git.weebo.poc
     teamRepo: "{team}/platform"
@@ -152,17 +152,17 @@ weeboPortail:
     # leaves T6 open.
     openPullRequests: false
     oauthSecret: portal-forgejo-oauth
-    offers: []
-    # The offer of RFC 0010 §4.1, to put in `offers` when turning on:
-    # - id: component
-    #   title: "Déclarer un projet"
-    #   kind: { group: catalog.weebo.io, version: v1alpha1, kind: Component }
-    #   file: "selfservice-component-{name}.yaml"
-    #   fields:
-    #     - { path: metadata.name, label: "Nom", type: dns-label, required: true }
-    #     - { path: "spec.locations[0].forge", label: "Forge", type: enum, values: [forgejo, github, gitlab], default: forgejo }
-    #     - { path: "spec.locations[0].slug", label: "Dépôt", type: slug, required: true }
-    #     - { path: spec.visibility, label: "Visibilité", type: enum, values: [Team, Public], default: Team }
+    # The offer of RFC 0010 §4.1: a team declares one of its projects.
+    offers:
+      - id: component
+        title: "Déclarer un projet"
+        kind: { group: catalog.weebo.io, version: v1alpha1, kind: Component }
+        file: "selfservice-component-{name}.yaml"
+        fields:
+          - { path: metadata.name, label: "Nom", type: dns-label, required: true }
+          - { path: "spec.locations[0].forge", label: "Forge", type: enum, values: [forgejo, github, gitlab], default: forgejo }
+          - { path: "spec.locations[0].slug", label: "Dépôt", type: slug, required: true }
+          - { path: spec.visibility, label: "Visibilité", type: enum, values: [Team, Public], default: Team }
   portal:
     publicUrl: https://portal.weebo.poc
     # weebo-portail RFC 0009: « Mes workspaces » as the home page. Checked
