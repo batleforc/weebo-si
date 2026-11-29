@@ -87,7 +87,7 @@ weeboPortail:
     # namespace (Longhorn volumes, quotas), read by its owner through the
     # RoleBinding of 2.helm/user-app. Turn on with portal.dashboard.
     workspaceUsage:
-      enabled: false
+      enabled: true
       longhornNamespace: longhorn
     # weebo-portail RFC 0007 phase 4: the AngosRepository,
     # BatleHubNamespaceClaim and AuthentikApplication labelled
@@ -165,6 +165,12 @@ weeboPortail:
     #     - { path: spec.visibility, label: "Visibilité", type: enum, values: [Team, Public], default: Team }
   portal:
     publicUrl: https://portal.weebo.poc
+    # weebo-portail RFC 0009: « Mes workspaces » as the home page. Checked
+    # on the cluster before turning on (2026-11-29): the CheCluster's URL is
+    # the chart's default cheUrl, Longhorn serves v1beta2, and the
+    # workspace-usage-reader RoleBinding of 2.helm/user-app is in place.
+    dashboard:
+      enabled: true
     auth:
       issuer: https://dex.weebo.poc
       clientId: portal
