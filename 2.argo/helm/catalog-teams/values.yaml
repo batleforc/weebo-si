@@ -17,8 +17,8 @@ componentQuota: 100
 
 # weebo-portail RFC 0010 phase 3 (§6.3, §13): a team creates its own Forgejo
 # organizations, named `<team>-…`, from the portal's Self-service tab. Off:
-# nothing below is rendered. Needs weebo-forgejo with organization patterns
-# (weebo-operator-kit > v0.33.0): an older operator reads `<team>-*` as a
+# nothing below is rendered. Needs weebo-forgejo >= 0.12.0 (organization patterns,
+# weebo-operator-kit v0.34.0): an older operator reads `<team>-*` as a
 # literal name and refuses everything, which is safe. Rollback: turn this
 # off BEFORE going back to an older weebo-forgejo, or the generated Deny
 # rules turn into literal names that deny nothing.
