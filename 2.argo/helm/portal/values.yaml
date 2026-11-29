@@ -42,13 +42,13 @@ weeboPortail:
       url: https://argo.weebo.poc
     # Phase 2 (RFC 0007 §4.1): the forge the operator reads, read-only. Its
     # token is the key `forgejo` of the Secret catalog-operator-forges,
-    # written by templates/secrets.yaml from Vault mv/portal/forges/forgejo,
+    # written by templates/external-secrets.yaml from Vault mv/portal/forges/forgejo,
     # where weebo-forgejo puts it (templates/forge-reader.yaml: a bot account
     # and its ForgejoAccessToken, `read:repository` only). Nothing by hand.
     # Phase 3: GitHub through a GitHub App (Contents: read, Metadata: read,
     # installed on chosen repositories) and gitlab.com (decision Q11), each
     # with its key in the same Secret, read from Vault mv/portal/forges/<id>
-    # by templates/secrets.yaml. Uncomment once the App exists and its key
+    # by templates/external-secrets.yaml. Uncomment once the App exists and its key
     # (property `private_key`) and the GitLab token (property `token`) are
     # in Vault: the Secret is all or nothing, a missing Vault key would also
     # cut the Forgejo token.
@@ -169,7 +169,7 @@ weeboPortail:
       issuer: https://dex.weebo.poc
       clientId: portal
       kubeAudience: weebo-kube
-      # Written by templates/secrets.yaml.
+      # Written by templates/external-secrets.yaml.
       oidcSecret: portal-oidc
       sessionSecret: portal-session
       # trust-manager's Bundle `weebo.poc` (2.argo/helm/ingress/sub), copied

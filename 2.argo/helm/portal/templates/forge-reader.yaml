@@ -4,7 +4,7 @@
 # The catalog operator's read token for Forgejo (RFC 0007 §7.4, threat T11),
 # declared instead of pasted into Vault: weebo-forgejo creates the bot, mints
 # the token and writes it to mv/portal/forges/forgejo, where
-# templates/secrets.yaml reads it. Admission needs the `portal` rules of
+# templates/external-secrets.yaml reads it. Admission needs the `portal` rules of
 # operator.allowList.extraRules and the path grant of operator.vault in
 # 2.argo/helm/forgejo (same user name, same path).
 #

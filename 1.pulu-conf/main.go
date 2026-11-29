@@ -317,7 +317,14 @@ g, weebo_admin, role:readonly`),
 					"podAnnotations": otelScrapeAnnotations("8082"),
 				},
 				"repoServer": pulumi.Map{
-					"podAnnotations": otelScrapeAnnotations("8084"),
+					// The weebo.poc CA, as for dex: the catalog teams'
+					// Applications (2.argo/helm/catalog-teams) read their
+					// declarations from git.weebo.poc, signed by it.
+					"podAnnotations": func() pulumi.Map {
+						a := otelScrapeAnnotations("8084")
+						a["inject-certs"] = pulumi.String("enabled")
+						return a
+					}(),
 				},
 				"applicationSet": pulumi.Map{
 					"podAnnotations": otelScrapeAnnotations("8080"),
