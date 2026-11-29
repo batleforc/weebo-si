@@ -1,0 +1,49 @@
+{{- if .Values.portal.enabled -}}
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: portal
+  namespace: argocd
+  labels:
+    # A platform brick every user sees in the portal's catalog (RFC 0007 §4.2).
+    catalog.weebo.io/visibility: public
+  annotations:
+    # Only commits under these paths regenerate the manifests: the chart and
+    # its file:// dependency. A new path outside the chart must be added here.
+    argocd.argoproj.io/manifest-generate-paths: ".;/2.helm/weebo-base"
+    argocd.argoproj.io/sync-wave: "1"
+spec:
+  project: {{ .Values.portal.project }}
+  source:
+    repoURL: '{{ .Values.repo }}'
+    path: '2.argo/helm/portal'
+    targetRevision: '{{ .Values.branch }}'
+    helm:
+      releaseName: portal
+      valuesObject:
+        project: "{{ .Values.portal.project }}"
+        repo: "{{ .Values.repo }}"
+        branch: "{{ .Values.branch }}"
+        traefik:
+          ips: "{{ .Values.traefik.ips }}"
+  destination:
+    server: 'https://kubernetes.default.svc'
+    namespace: 'portal'
+  syncPolicy:
+    managedNamespaceMetadata:
+      labels:
+        pod-security.kubernetes.io/enforce: restricted
+        pod-security.kubernetes.io/audit: restricted
+        pod-security.kubernetes.io/warn: restricted
+    syncOptions:
+    - CreateNamespace=true
+    automated:
+      selfHeal: true
+    retry:
+      limit: 5
+      backoff:
+        duration: 5s
+        factor: 2
+        maxDuration: 5m
+{{- end -}}

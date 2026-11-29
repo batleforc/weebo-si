@@ -1,0 +1,54 @@
+{{- $s := .Values.weeboPortail.selfService -}}
+{{- if $s.openPullRequests -}}
+{{- /*
+weebo-portail RFC 0010 phase 2 (§4.1, §13): the OAuth2 application the portal
+opens pull requests through, as the developer. Admitted by the `portal` rule
+of operator.allowList.extraRules in 2.argo/helm/forgejo.
+*/ -}}
+---
+# The application's owner, named explicitly: without an ownerRef it would be
+# the operator's site admin (@instance-admin). A bot (no password, no web
+# login), not an admin, restricted, no repository nor organization: it only
+# owns the application.
+apiVersion: forgejo.weebo.io/v1alpha1
+kind: ForgejoUser
+metadata:
+  name: portal-oauth-owner
+  namespace: {{ .Release.Namespace }}
+  annotations:
+    # Before the application: admission resolves its ownerRef.
+    argocd.argoproj.io/sync-wave: "0"
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  username: portal-oauth-owner
+  email: "portal-oauth-owner@weebo.internal"
+  fullName: "Weebo portal (OAuth2)"
+  bot: true
+  restricted: true
+  maxRepoCreation: 0
+  allowCreateOrganization: false
+  visibility: private
+  deletionPolicy: Delete
+---
+# Confidential client, one redirect URI. Its credentials land in the Secret
+# `oauthSecret` next to it (the instance's default kubernetes target:
+# FORGEJO_CLIENT_ID, FORGEJO_CLIENT_SECRET, FORGEJO_URL), which the
+# weebo-portail chart mounts, optional, at /run/secrets/forgejo-oauth.
+# Deleting this CR deletes the application in Forgejo: every grant and token
+# it issued is revoked (the rollback, values.yaml).
+apiVersion: forgejo.weebo.io/v1alpha1
+kind: ForgejoOAuth2Application
+metadata:
+  name: {{ $s.oauthSecret }}
+  namespace: {{ .Release.Namespace }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  ownerRef:
+    name: portal-oauth-owner
+  name: weebo-portail
+  confidentialClient: true
+  redirectUris:
+    - {{ printf "%s/auth/forgejo/callback" (trimSuffix "/" .Values.weeboPortail.portal.publicUrl) | quote }}
+{{- end -}}

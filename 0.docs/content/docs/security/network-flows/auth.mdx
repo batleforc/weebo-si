@@ -78,6 +78,9 @@ flowchart LR
   subgraph ns_netbird["netbird"]
     n_ns_netbird_45c447["exit-node-ingress"]
   end
+  subgraph ns_portal["portal"]
+    n_ns_portal_cb8141["portal"]
+  end
   subgraph ns_s3["s3"]
     n_ns_s3_0ff49c["tous les pods"]
   end
@@ -95,6 +98,7 @@ flowchart LR
   n_ns_forgejo_90cc22 ==>|"via Traefik : auth.weebo.poc"| n_ns_auth_3aba95
   n_ns_netbird_45c447 ==>|"via Traefik : auth.weebo.poc"| n_ns_auth_3aba95
   n_ns_netbird_45c447 ==>|"via Traefik : dex.weebo.poc"| n_ns_dex_bea24e
+  n_ns_portal_cb8141 ==>|"via Traefik : dex.weebo.poc"| n_ns_dex_bea24e
   n_ns_s3_0ff49c ==>|"via Traefik : auth.weebo.poc"| n_ns_auth_3aba95
   n_ns_weebo_si_hardening_98b8dc ==>|"via Traefik : auth.weebo.poc"| n_ns_auth_3aba95
 ```

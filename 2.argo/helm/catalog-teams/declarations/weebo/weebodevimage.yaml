@@ -1,0 +1,19 @@
+# Seed of the declaration repository weebo/platform (values.yaml, teams.weebo):
+# copy this file at the root of that repository. RFC 0007 §4.1, §6.P.2.
+#
+# Phase 2 reads the forge `forgejo` only: the location is the Forgejo mirror
+# of github.com/batleforc/WeeboDevImage. It is confirmed once that
+# repository's catalog-info.yaml says `owner: weebo` (pushed to GitHub, then
+# mirrored, every 8 h). The GitHub location joins with phase 3.
+apiVersion: catalog.weebo.io/v1alpha1
+kind: Component
+metadata:
+  name: weebodevimage
+  namespace: team-weebo
+spec:
+  locations:
+    - forge: forgejo
+      slug: batleforc-org/WeeboDevImage
+  visibility: Team
+  # RFC 0007 §6.P.8: add `mobile` here by a commit, then remove it.
+  sharedWith: []

@@ -12,6 +12,13 @@ kind: BatleHubNamespaceClaim
 metadata:
   name: {{ .name }}
   namespace: {{ $.Release.Namespace }}
+{{- with .catalogComponent }}
+  labels:
+    # weebo-portail RFC 0007 phase 4: this CR is a facet of that project
+    # (<team-namespace>.<project>). Accepted by the catalog operator from
+    # this platform namespace (no team label), never from another team's.
+    catalog.weebo.io/component: {{ . | quote }}
+{{- end }}
   annotations:
     argocd.argoproj.io/sync-wave: "5"
     argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true

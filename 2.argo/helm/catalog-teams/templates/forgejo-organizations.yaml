@@ -1,0 +1,91 @@
+{{- /*
+weebo-portail RFC 0010 phase 3 (§6.3, decisions 11, 12, 20), only with
+forgejoOrganizations.enabled. Generated from the whole list of teams, never
+written by hand:
+- one ForgejoNamespacePolicy for every team: team-<a> may declare the
+  organizations `<a>-*`, owned by one of its members, and observe its
+  members' accounts; and, for each other team <b> whose name starts with
+  `<a>-`, a Deny of `<b>` and `<b>-*` in team-<a> (without it the team `a`
+  could take the names of the team `a-b`). Deny wins. The operator compares
+  names without case;
+- per member, a ForgejoUser in team-<team>, observed;
+- a Role and RoleBinding: the members list the team's ForgejoUsers (how the
+  portal, with their token, finds the owner to set).
+*/ -}}
+{{- if .Values.forgejoOrganizations.enabled }}
+---
+apiVersion: forgejo.weebo.io/v1alpha1
+kind: ForgejoNamespacePolicy
+metadata:
+  name: catalog-teams
+  annotations:
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  rules:
+    {{- range $team, $t := .Values.teams }}
+    {{- $ns := printf "team-%s" $team }}
+    - effect: Allow
+      namespaces: [{{ $ns | quote }}]
+      allowedKinds: [ForgejoOrganization]
+      allowedOrganizations: [{{ printf "%s-*" $team | quote }}]
+      # No member: an empty list, which lets nobody own one.
+      allowedUsers: {{ keys ($t.members | default dict) | sortAlpha | toJson }}
+    - effect: Allow
+      namespaces: [{{ $ns | quote }}]
+      allowedKinds: [ForgejoUser]
+      allowedUsers: {{ keys ($t.members | default dict) | sortAlpha | toJson }}
+    {{- range $other, $_ := $.Values.teams }}
+    {{- if hasPrefix (printf "%s-" $team) $other }}
+    - effect: Deny
+      namespaces: [{{ $ns | quote }}]
+      allowedKinds: [ForgejoOrganization]
+      allowedOrganizations: [{{ $other | quote }}, {{ printf "%s-*" $other | quote }}]
+    {{- end }}
+    {{- end }}
+    {{- end }}
+{{- range $team, $t := .Values.teams }}
+{{- $ns := printf "team-%s" $team }}
+{{- range $member, $_ := $t.members | default dict }}
+---
+apiVersion: forgejo.weebo.io/v1alpha1
+kind: ForgejoUser
+metadata:
+  name: {{ $member | lower | quote }}
+  namespace: {{ $ns }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  username: {{ $member | quote }}
+  managementPolicy: Observe
+{{- end }}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: forgejo-users-reader
+  namespace: {{ $ns }}
+rules:
+  - apiGroups: [forgejo.weebo.io]
+    resources: [forgejousers]
+    verbs: [get, list]
+{{- with $t.members }}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: forgejo-users-reader
+  namespace: {{ $ns }}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: forgejo-users-reader
+subjects:
+  {{- range $_, $user := . }}
+  - apiGroup: rbac.authorization.k8s.io
+    kind: User
+    name: {{ $user | quote }}
+  {{- end }}
+{{- end }}
+{{- end }}
+{{- end }}

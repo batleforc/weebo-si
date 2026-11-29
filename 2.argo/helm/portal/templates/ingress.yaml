@@ -1,0 +1,76 @@
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: portal-tls
+  namespace: {{ .Release.Namespace }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+spec:
+  secretName: portal-tls
+  commonName: {{ .Values.portal.dns }}
+  dnsNames:
+    - {{ .Values.portal.dns }}
+  issuerRef:
+    name: vault-issuer
+    kind: ClusterIssuer
+  privateKey:
+    size: 4096
+  subject:
+    organizationalUnits:
+      - Infra
+    organizations:
+      - WeeboSI
+  usages:
+    - digital signature
+    - key encipherment
+---
+# Wave 3, after the weebo-portail Application that creates the `portal`
+# Service: a router pointing at a Service that does not exist yet is Traefik
+# logging an error every few seconds for as long as the first sync takes.
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: portal
+  namespace: {{ .Release.Namespace }}
+  labels:
+    app.kubernetes.io/name: portal
+  annotations:
+    argocd.argoproj.io/sync-wave: "3"
+spec:
+  entryPoints:
+    - websecure
+  routes:
+    - kind: Rule
+      match: Host(`{{ .Values.portal.dns }}`)
+      services:
+        - name: portal
+          namespace: {{ .Release.Namespace }}
+          port: 8080
+  tls:
+    secretName: portal-tls
+---
+# http://<dns> -> https://<dns>, permanent. Without it plain HTTP falls through
+# to the error-pages catch-all (ingress chart) and answers 404. The service is
+# never reached; a route needs one.
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: portal-http
+  namespace: {{ .Release.Namespace }}
+  labels:
+    app.kubernetes.io/name: portal
+  annotations:
+    argocd.argoproj.io/sync-wave: "3"
+spec:
+  entryPoints:
+    - web
+  routes:
+    - kind: Rule
+      match: Host(`{{ .Values.portal.dns }}`)
+      middlewares:
+        - name: redirect-to-https
+          namespace: traefik
+      services:
+        - name: portal
+          namespace: {{ .Release.Namespace }}
+          port: 8080

@@ -78,6 +78,7 @@ flowchart LR
   subgraph n_sg_Utilisateurs_8705d9["Utilisateurs"]
     n_user_batleforc_01dd2e(["👤 batleforc"])
     n_user_batleforc_test_74b72b(["👤 batleforc-test"])
+    n_user_mobile_test_3336a7(["👤 mobile-test"])
   end
   subgraph n_sg_Groupes_Authentik_560804["Groupes Authentik"]
     n_group_weebo_user_58ae05("weebo_user")
@@ -90,6 +91,7 @@ flowchart LR
   end
   n_user_batleforc_01dd2e -->|"membre (direct ou hérité)"| n_group_weebo_user_58ae05
   n_user_batleforc_test_74b72b -->|"membre (direct ou hérité)"| n_group_weebo_user_58ae05
+  n_user_mobile_test_3336a7 -->|"membre (direct ou hérité)"| n_group_weebo_user_58ae05
   n_group_weebo_user_58ae05 -->|"accès"| n_ak_argo_358618
   n_ak_argo_358618 -->|"autorisation"| n_flow_default_provider_authorization_implicit_consent_4789aa
   n_ak_argo_358618 -->|"Vault mv/argocd/auth → ExternalSecret argocd/auth-secret → Secret argo-dev-auth"| n_c_argocd__1_pulu_conf__argocd_ConfigMap_argocd_cm_735ff0
@@ -110,7 +112,7 @@ flowchart LR
 | Flux d'autorisation | `default-provider-authorization-implicit-consent` |
 | Flux d'invalidation | `default-provider-invalidation-flow` |
 | Accès | `weebo_user` |
-| Utilisateurs autorisés | `batleforc`, `batleforc-test` |
+| Utilisateurs autorisés | `batleforc`, `batleforc-test`, `mobile-test` |
 | Secret écrit dans | `argocd/auth` |
 
 ### Consommateurs
@@ -377,6 +379,7 @@ flowchart LR
   subgraph n_sg_Utilisateurs_8705d9["Utilisateurs"]
     n_user_batleforc_01dd2e(["👤 batleforc"])
     n_user_batleforc_test_74b72b(["👤 batleforc-test"])
+    n_user_mobile_test_3336a7(["👤 mobile-test"])
   end
   subgraph n_sg_Groupes_Authentik_560804["Groupes Authentik"]
     n_group_weebo_user_58ae05("weebo_user")
@@ -389,6 +392,7 @@ flowchart LR
   end
   n_user_batleforc_01dd2e -->|"membre (direct ou hérité)"| n_group_weebo_user_58ae05
   n_user_batleforc_test_74b72b -->|"membre (direct ou hérité)"| n_group_weebo_user_58ae05
+  n_user_mobile_test_3336a7 -->|"membre (direct ou hérité)"| n_group_weebo_user_58ae05
   n_group_weebo_user_58ae05 -->|"accès"| n_ak_forgejo_696ffa
   n_ak_forgejo_696ffa -->|"autorisation"| n_flow_default_provider_authorization_implicit_consent_4789aa
   n_ak_forgejo_696ffa -->|"Vault mv/forgejo/auth → ExternalSecret forgejo/forgejo-oidc → Secret forgejo-oidc"| n_c_forgejo_forgejo_Application_forgejo_app_1f26bd
@@ -409,7 +413,7 @@ flowchart LR
 | Flux d'autorisation | `default-provider-authorization-implicit-consent` |
 | Flux d'invalidation | `default-provider-invalidation-flow` |
 | Accès | `weebo_user` |
-| Utilisateurs autorisés | `batleforc`, `batleforc-test` |
+| Utilisateurs autorisés | `batleforc`, `batleforc-test`, `mobile-test` |
 | Secret écrit dans | `forgejo/auth` |
 
 ### Consommateurs
@@ -518,6 +522,7 @@ flowchart LR
   subgraph n_sg_Utilisateurs_8705d9["Utilisateurs"]
     n_user_batleforc_01dd2e(["👤 batleforc"])
     n_user_batleforc_test_74b72b(["👤 batleforc-test"])
+    n_user_mobile_test_3336a7(["👤 mobile-test"])
   end
   subgraph n_sg_Groupes_Authentik_560804["Groupes Authentik"]
     n_group_weebo_user_58ae05("weebo_user")
@@ -534,6 +539,7 @@ flowchart LR
   end
   n_user_batleforc_01dd2e -->|"membre (direct ou hérité)"| n_group_weebo_user_58ae05
   n_user_batleforc_test_74b72b -->|"membre (direct ou hérité)"| n_group_weebo_user_58ae05
+  n_user_mobile_test_3336a7 -->|"membre (direct ou hérité)"| n_group_weebo_user_58ae05
   n_group_weebo_user_58ae05 -->|"accès"| n_ak_openbao_f73738
   n_ak_openbao_f73738 -->|"autorisation"| n_flow_default_provider_authorization_implicit_consent_4789aa
   n_ak_openbao_f73738 -->|"Vault mv/weebo-openbao/oidc → ExternalSecret weebo-openbao/openbao-oidc → Secret openbao-oidc"| n_c_vault_weebo_openbao_OpenbaoNamespace_devenv_02d532
@@ -558,7 +564,7 @@ flowchart LR
 | Flux d'autorisation | `default-provider-authorization-implicit-consent` |
 | Flux d'invalidation | `default-provider-invalidation-flow` |
 | Accès | `weebo_user` |
-| Utilisateurs autorisés | `batleforc`, `batleforc-test` |
+| Utilisateurs autorisés | `batleforc`, `batleforc-test`, `mobile-test` |
 | Secret écrit dans | `weebo-openbao/oidc` |
 
 ### Consommateurs
@@ -630,6 +636,7 @@ flowchart LR
   subgraph n_sg_Utilisateurs_8705d9["Utilisateurs"]
     n_user_batleforc_01dd2e(["👤 batleforc"])
     n_user_batleforc_test_74b72b(["👤 batleforc-test"])
+    n_user_mobile_test_3336a7(["👤 mobile-test"])
   end
   subgraph n_sg_Groupes_Authentik_560804["Groupes Authentik"]
     n_group_weebo_user_58ae05("weebo_user")
@@ -639,6 +646,7 @@ flowchart LR
   end
   n_user_batleforc_01dd2e -->|"membre (direct ou hérité)"| n_group_weebo_user_58ae05
   n_user_batleforc_test_74b72b -->|"membre (direct ou hérité)"| n_group_weebo_user_58ae05
+  n_user_mobile_test_3336a7 -->|"membre (direct ou hérité)"| n_group_weebo_user_58ae05
   n_group_weebo_user_58ae05 -->|"accès"| n_ak_stalwart_576573
   n_ak_stalwart_576573 -->|"autorisation"| n_flow_default_provider_authorization_implicit_consent_4789aa
 ```
@@ -658,7 +666,7 @@ flowchart LR
 | Flux d'autorisation | `default-provider-authorization-implicit-consent` |
 | Flux d'invalidation | `default-provider-invalidation-flow` |
 | Accès | `weebo_user` |
-| Utilisateurs autorisés | `batleforc`, `batleforc-test` |
+| Utilisateurs autorisés | `batleforc`, `batleforc-test`, `mobile-test` |
 | Secret écrit dans | `mail/auth` |
 
 ### Consommateurs

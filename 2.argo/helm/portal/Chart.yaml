@@ -1,0 +1,15 @@
+apiVersion: v2
+name: portal
+description: >-
+  Wrapper of weebo-portail (RFC 0007): the catalog namespaces, the portal's
+  secrets from Vault, its IngressRoute, and the weebo-portail Application.
+type: application
+version: 0.1.0
+appVersion: "0.1.0"
+
+dependencies:
+  # Shared value checks (templates/weebo-base.yaml).
+  # Argo CD runs `helm dependency build`; Chart.lock and charts/ stay out of git.
+  - name: weebo-base
+    version: 0.1.0
+    repository: file://../../../2.helm/weebo-base

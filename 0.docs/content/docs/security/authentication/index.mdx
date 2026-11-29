@@ -40,6 +40,7 @@ flowchart LR
   subgraph n_sg_Utilisateurs_8705d9["Utilisateurs"]
     n_user_batleforc_01dd2e(["👤 batleforc"])
     n_user_batleforc_test_74b72b(["👤 batleforc-test"])
+    n_user_mobile_test_3336a7(["👤 mobile-test"])
   end
   subgraph n_sg_Authentik__https___auth_weebo_poc__26e1e2["Authentik (https://auth.weebo.poc)"]
     n_ak_angos_b0924d["angos<br/>oauth2 public"]
@@ -73,6 +74,7 @@ flowchart LR
     n_dex_c93574{{"Dex https://dex.weebo.poc"}}
     n_dexclient_weebo_kube_f43905["client weebo-kube"]
     n_dexclient_che_cluster_3365a0["client che-cluster"]
+    n_dexclient_portal_8eb106["client portal"]
   end
   subgraph n_sg_ns_weebo_si_hardening_9501e2["ns weebo-si-hardening"]
     n_c_che_weebo_si_hardening_Application_weebo_si_endpoint_gatew_0d1517["Application/weebo-si-endpoint-gateway<br/>(che)"]
@@ -94,6 +96,9 @@ flowchart LR
     n_route_clickstack_weebo_poc_99dbd2[/"clickstack.weebo.poc<br/>IngressRoute monitoring/clickstack"/]
     n_route_longhorn_weebo_poc_6bd48b[/"longhorn.weebo.poc<br/>IngressRoute longhorn/longhorn"/]
   end
+  subgraph n_sg_ns_portal_9c7f7b["ns portal"]
+    n_c_portal_portal_Application_weebo_portail_766e31["Application/weebo-portail<br/>(portal)"]
+  end
   subgraph n_sg_Postes__kubectl__0d22fa["Postes (kubectl)"]
     n_ext_kubeconfig__Weebo_si__54bc94(["kubeconfig Weebo-si"])
     n_ext_kubeconfig__Weebo_si_admin__0168aa(["kubeconfig Weebo-si-admin"])
@@ -114,6 +119,7 @@ flowchart LR
   n_user_batleforc_01dd2e -->|"membre"| n_group_batleforc_a99536
   n_user_batleforc_01dd2e -->|"membre"| n_group_batleforc_org_owner_78e71b
   n_user_batleforc_test_74b72b -->|"membre"| n_group_weebo_user_58ae05
+  n_user_mobile_test_3336a7 -->|"membre"| n_group_weebo_user_58ae05
   n_group_weebo_moderator_a8f585 -->|"accès"| n_ak_angos_b0924d
   n_ak_angos_b0924d -->|"client OIDC"| n_c_angos_angos_AngosIdentity_scanner_da9c4e
   n_ak_angos_b0924d -->|"client OIDC"| n_c_angos_angos_AngosLocalInstance_registry_441d35
@@ -146,6 +152,9 @@ flowchart LR
   n_ak_longhorn_dda6d7 ==>|"forwardAuth"| n_route_longhorn_weebo_poc_6bd48b
   n_dex_c93574 --> n_dexclient_weebo_kube_f43905
   n_dex_c93574 --> n_dexclient_che_cluster_3365a0
+  n_dex_c93574 --> n_dexclient_portal_8eb106
+  n_dexclient_weebo_kube_f43905 -->|"OIDC"| n_c_portal_portal_Application_weebo_portail_766e31
+  n_dexclient_portal_8eb106 -->|"OIDC"| n_c_portal_portal_Application_weebo_portail_766e31
   n_dexclient_che_cluster_3365a0 -->|"OIDC"| n_c_che_eclipse_che_CheCluster_eclipse_che_b3411f
   n_dexclient_weebo_kube_f43905 -->|"OIDC"| n_ext_kubeconfig__Weebo_si__54bc94
   n_ext_https___git_batleforc_fr_api_actions_a6fdf1 -->|"connecteur OIDC"| n_argodex_97df58

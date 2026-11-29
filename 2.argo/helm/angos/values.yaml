@@ -81,6 +81,9 @@ angos:
   # stores, which on `hub` is every image anyone pulls through it. Weigh the
   # scanner time before turning it on there; the local registry is the cheap
   # and useful one.
+  # `catalogComponent: team-<team>.<project>` on an entry labels its CR
+  # catalog.weebo.io/component: the catalog operator (weebo-portail RFC 0007
+  # phase 4) shows it as a facet of that project. Absent: no label.
   repositories:
     hub:
       scan: false

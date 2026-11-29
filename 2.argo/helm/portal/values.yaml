@@ -1,0 +1,198 @@
+repo: ""
+project: ""
+branch: ""
+
+# Passed down from 2.argo/app, as for every chart; unused here.
+traefik:
+  ips: ""
+
+portal:
+  dns: portal.weebo.poc
+
+# The weebo-portail chart (github.com/batleforc/weebo-portail,
+# deploy/charts/weebo-portail), deployed by its own Application
+# (templates/weebo-portail.yaml), like the weebo-* operators.
+chart:
+  name: weebo-portail
+  repoURL: oci://ghcr.io/batleforc/charts/weebo-portail
+  # renovate: datasource=docker depName=ghcr.io/batleforc/charts/weebo-portail
+  version: 0.1.0
+
+# The chart's values contract (its values.yaml), handed over as is. Only what
+# differs from its defaults, or what this wrapper must agree with, is here.
+weeboPortail:
+  catalog:
+    # Created by templates/namespaces.yaml: keep the names in step.
+    publicNamespace: catalog-public
+    unclaimedNamespace: catalog-unclaimed
+    # "Tout utilisateur" (RFC 0007, decision V1): everyone signed in by Dex.
+    publicReadersGroup: "labsso:weebo_user"
+    # RFC 0008 §4.2, §6.2: the Build of a global brick (no owner label) is
+    # written in platformNamespace, read by platformOwnerGroup alone, and
+    # only for an Application of one of platformAppProjects (admin-only
+    # AppProjects of 2.argo/app/values.yaml; to confirm, RFC 0008 [R13]).
+    platformNamespace: catalog-platform
+    platformOwnerGroup: "labsso:weebo_moderator"
+    platformAppProjects: [infra, monitoring, database, security]
+  operator:
+    clusterSecrets: false
+    argocd:
+      enabled: true
+      namespace: argocd
+      url: https://argo.weebo.poc
+    # Phase 2 (RFC 0007 §4.1): the forge the operator reads, read-only. Its
+    # token is the key `forgejo` of the Secret catalog-operator-forges,
+    # written by templates/secrets.yaml from Vault mv/portal/forges/forgejo.
+    # Phase 3: GitHub through a GitHub App (Contents: read, Metadata: read,
+    # installed on chosen repositories) and gitlab.com (decision Q11), each
+    # with its key in the same Secret, read from Vault mv/portal/forges/<id>
+    # by templates/secrets.yaml. Uncomment once the App exists and its key
+    # (property `private_key`) and the GitLab token (property `token`) are
+    # in Vault: the Secret is all or nothing, a missing Vault key would also
+    # cut the Forgejo token.
+    forges:
+      - id: forgejo
+        kind: forgejo
+        baseUrl: https://git.weebo.poc
+        allowedOwners: [batleforc-org, weebo-si-operator, batlehub]
+        pollSeconds: 900
+      # - id: github
+      #   kind: github
+      #   baseUrl: https://github.com
+      #   appId: 0  # the App's id, from its settings page
+      #   allowedOwners: [batleforc, weebo-si-operator, batlehub]
+      #   pollSeconds: 900
+      # - id: gitlab
+      #   kind: gitlab
+      #   baseUrl: https://gitlab.com
+      #   allowedOwners: [batleforc]
+      #   pollSeconds: 900
+    forgeSecret: catalog-operator-forges
+    # git.weebo.poc is signed by the internal CA (same Bundle as Dex below).
+    forgeCaConfigMap: weebo.poc
+    forgeCaKey: main-ca.crt
+    # The ForgejoRepository mirrors (2.argo/helm/forgejo): those no team
+    # declares become projects of catalog-unclaimed.
+    forgejoCr:
+      enabled: true
+      forge: forgejo
+    # RFC 0008 phase 3: the statuses of each confirmed project's head
+    # commit, in a CatalogBuild read by its team. Turn on once the GitHub
+    # App also holds « Commit statuses » and « Checks » in read.
+    build:
+      enabled: false
+    # weebo-portail RFC 0009 phase 3: one WorkspaceUsage per dev-ws-*
+    # namespace (Longhorn volumes, quotas), read by its owner through the
+    # RoleBinding of 2.helm/user-app. Turn on with portal.dashboard.
+    workspaceUsage:
+      enabled: false
+      longhornNamespace: longhorn
+    # weebo-portail RFC 0007 phase 4: the AngosRepository,
+    # BatleHubNamespaceClaim and AuthentikApplication labelled
+    # catalog.weebo.io/component: <team-namespace>.<project> become facets
+    # of that project (read-only rules). Turn on once a CR names a project
+    # (catalogComponent in the angos, batlehub and auth/sub values).
+    angos:
+      enabled: false
+    batlehub:
+      enabled: false
+    authentik:
+      enabled: false
+    # weebo-portail RFC 0008 phase 4: the Interfaces tab (the kind: API of
+    # each confirmed project, read on its forge, and the IngressRoutes
+    # labelled catalog.weebo.io/component: <team-namespace>.<project>,
+    # read-only). No IngressRoute of this repository belongs to a declared
+    # project yet: turn on, then label a project's route.
+    interfaces:
+      enabled: false
+    # Phase 5: the Exploitation tab, a link to ClickStack per project (built,
+    # never called). Turn on with the monitoring brick.
+    operations:
+      enabled: false
+      dashboardUrl: "https://clickstack.weebo.poc/search?service={component}"
+    # weebo-portail RFC 0010 §4.2 (decision 19): the branch-protection check
+    # on the Code tab (the `protected` of the default branch, read with the
+    # head commit, no call added). Off: it would turn existing projects
+    # « à faire » before their owners protect main.
+    checks:
+      branchProtection: false
+  # weebo-portail RFC 0010 phase 1: the Self-service tab. The chart renders,
+  # once on: the ClusterRole catalog-selfservice-reader (get/list
+  # selfserviceoffers) bound to catalog.publicReadersGroup, the Role
+  # catalog-operator-appprojects in operator.argocd.namespace (list
+  # appprojects) bound to the operator, and the operator's get on the
+  # offers' CRDs by name; the portal still holds no right. Prerequisite
+  # before turning it on (RFC 0010 §13, decision 14): `main` protected on
+  # every team repository, merge reserved to the team (see
+  # 2.argo/helm/catalog-teams/values.yaml). The operator reads each team
+  # repository's main with the `forge` read token (forges[0] above).
+  selfService:
+    enabled: false
+    forge: forgejo
+    forgeUrl: https://git.weebo.poc
+    teamRepo: "{team}/platform"
+    branch: main
+    # RFC 0010 phase 2: the « Ouvrir la pull request » button, through an
+    # OAuth2 flow on Forgejo as the developer. On, this wrapper also renders
+    # templates/forgejo-oauth.yaml: the ForgejoOAuth2Application
+    # portal-forgejo-oauth (owned by the bot ForgejoUser portal-oauth-owner),
+    # whose Secret `oauthSecret` the chart mounts, optional, at
+    # /run/secrets/forgejo-oauth. Admission needs the `portal` rule of
+    # operator.allowList.extraRules in 2.argo/helm/forgejo (same user name).
+    # Prerequisites (RFC 0010 §13): Forgejo admin accounts separate from
+    # everyday accounts (the portal refuses admins, but a compromised portal
+    # gets a full token of every visitor who authorised it, T6); the short
+    # [oauth2] token lifetimes of 2.argo/helm/forgejo (T5).
+    # Rollback: delete the ForgejoOAuth2Application FIRST (it revokes every
+    # grant and token; the `portal` Application does not prune, so by hand),
+    # then remove the mount. Turning only this flag off hides the button but
+    # leaves T6 open.
+    openPullRequests: false
+    oauthSecret: portal-forgejo-oauth
+    offers: []
+    # The offer of RFC 0010 §4.1, to put in `offers` when turning on:
+    # - id: component
+    #   title: "Déclarer un projet"
+    #   kind: { group: catalog.weebo.io, version: v1alpha1, kind: Component }
+    #   file: "selfservice-component-{name}.yaml"
+    #   fields:
+    #     - { path: metadata.name, label: "Nom", type: dns-label, required: true }
+    #     - { path: "spec.locations[0].forge", label: "Forge", type: enum, values: [forgejo, github, gitlab], default: forgejo }
+    #     - { path: "spec.locations[0].slug", label: "Dépôt", type: slug, required: true }
+    #     - { path: spec.visibility, label: "Visibilité", type: enum, values: [Team, Public], default: Team }
+  portal:
+    publicUrl: https://portal.weebo.poc
+    auth:
+      issuer: https://dex.weebo.poc
+      clientId: portal
+      kubeAudience: weebo-kube
+      # Written by templates/secrets.yaml.
+      oidcSecret: portal-oidc
+      sessionSecret: portal-session
+      # trust-manager's Bundle `weebo.poc` (2.argo/helm/ingress/sub), copied
+      # into every namespace, under the key `main-ca.crt`.
+      caConfigMap: weebo.poc
+      caKey: main-ca.crt
+  networkPolicy:
+    enabled: true
+    traefik:
+      namespace: traefik
+      labels: { app.kubernetes.io/name: traefik }
+      port: "8443"
+
+# The portal's CiliumNetworkPolicy ships with the weebo-portail chart, which
+# `task docs:netflow` does not render: this draws its one *.weebo.poc hop.
+# Documentation only (weebo-base.netflowReaches).
+ciliumNetworkPolicies:
+  reaches:
+    - namespace: portal
+      endpointSelector:
+        matchLabels:
+          app.kubernetes.io/name: portal
+      hosts: [dex.weebo.poc]
+    # The catalog operator reads Forgejo (RFC 0007 phase 2), through Traefik.
+    - namespace: portal
+      endpointSelector:
+        matchLabels:
+          app.kubernetes.io/name: catalog-operator
+      hosts: [git.weebo.poc]

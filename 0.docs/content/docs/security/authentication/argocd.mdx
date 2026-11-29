@@ -33,6 +33,7 @@ flowchart LR
     n_claim_weebo_admin_5bbd1d("weebo_admin")
     n_claim_max_weebo_internal_e2e9e1("max@weebo.internal")
     n_claim_batleforc_test_weebo_internal_69b8a7("batleforc-test@weebo.internal")
+    n_claim_mobile_test_weebo_internal_0bbb5d("mobile-test@weebo.internal")
   end
   subgraph n_sg_R_les_Argo_CD_be5664["Rôles Argo CD"]
     n_role_role_admin_10a3e4(["role:admin"])
@@ -44,6 +45,7 @@ flowchart LR
   subgraph n_sg_Projet_che_users_ad876b["Projet che-users"]
     n_prole_che_users_user_batleforc_c7d9e9(["proj:che-users:user-batleforc"])
     n_prole_che_users_user_batleforc_test_8f5a6d(["proj:che-users:user-batleforc-test"])
+    n_prole_che_users_user_mobile_test_05eecb(["proj:che-users:user-mobile-test"])
   end
   n_ak_argo_358618 --> n_conn_weebo_f3bc65
   n_group_weebo_user_58ae05 -->|"accès"| n_ak_argo_358618
@@ -58,6 +60,7 @@ flowchart LR
   n_claim_max_weebo_internal_e2e9e1 -->|"rôle de projet"| n_prole_che_config_batleforc_user_batleforc_0ce05f
   n_claim_max_weebo_internal_e2e9e1 -->|"rôle de projet"| n_prole_che_users_user_batleforc_c7d9e9
   n_claim_batleforc_test_weebo_internal_69b8a7 -->|"rôle de projet"| n_prole_che_users_user_batleforc_test_8f5a6d
+  n_claim_mobile_test_weebo_internal_0bbb5d -->|"rôle de projet"| n_prole_che_users_user_mobile_test_05eecb
 ```
 
 ## Réglages
@@ -98,15 +101,19 @@ Projet `default` : Verrouillé (`2.argo/app`, `lockDefaultProject: true`) : aucu
 | Projet | Sources | Destinations | Types cluster | Types namespacés | Applications | Rendu par |
 |---|---|---|---|---|---|---|
 | `bootstrap` | ce dépôt | `argocd`, `kube-system` | `ClusterRoleBinding`, `RuntimeClass` | tous | `main (1.pulu-conf)` | `app of apps` |
+| `catalog-teams` | ce dépôt | `argocd`, `team-weebo`, `team-mobile` | `Namespace`, `ForgejoNamespacePolicy` | tous | `catalog-teams` | `app of apps` |
 | `che-config-batleforc` | `https://github.com/batleforc/weebo-dotfiles-che` | `dev-ws-batleforc` | aucun | `ConfigMap`, `Secret` | `batleforc-external-config (2.helm/user-app)` | `che` |
-| `che-users` | ce dépôt | `dev-ws-*`, `argocd` | `Namespace` | `ForgejoAccessToken`, `ServiceAccount`, `Role`, `ExternalSecret`, `RoleBinding`, `SecretStore`, `Application`, `ConfigMap` | `che-user-batleforc (weebo-si-operator)`<br/>`che-user-batleforc-test (weebo-si-operator)` | `che` |
+| `che-users` | ce dépôt | `dev-ws-*`, `argocd` | `Namespace` | `ForgejoAccessToken`, `ServiceAccount`, `Role`, `ExternalSecret`, `RoleBinding`, `SecretStore`, `Application`, `ConfigMap` | `che-user-batleforc (weebo-si-operator)`<br/>`che-user-batleforc-test (weebo-si-operator)`<br/>`che-user-mobile-test (weebo-si-operator)` | `che` |
 | `database` | `oci://ghcr.io/clickhouse/clickhouse-operator-helm`<br/>`https://mongodb.github.io/helm-charts`<br/>`https://cloudnative-pg.github.io/charts`<br/>`https://operator.rustfs.com`<br/>`https://github.com/rustfs/operator`<br/>`https://valkey.io/valkey-helm`<br/>ce dépôt | `argocd`, `database`, `monitoring`, `s3`, `valkey` | `Namespace`, `CustomResourceDefinition`, `ClusterRole`, `MutatingWebhookConfiguration`, `ValidatingWebhookConfiguration`, `ClusterRoleBinding`, `Tenant` | tous | `clickhouse-operator`<br/>`cnpg-barman-cloud`<br/>`cnpg-operator`<br/>`database`<br/>`database-app`<br/>`mongodb-operator`<br/>`s3-operator`<br/>`valkey-operator` | `app of apps` |
 | `default` | aucune | aucune | aucun | aucun | — | `app of apps` |
 | `dev` | `https://github.com/devfile/devworkspace-operator`<br/>`https://eclipse-che.github.io/che-operator/charts`<br/>`oci://ghcr.io/batleforc/charts/weebo-si-operator`<br/>`oci://ghcr.io/batleforc/charts/endpoint-gateway`<br/>ce dépôt | `argocd`, `eclipse-che`, `devworkspace-controller`, `weebo-si-hardening`, `weebo-si-hardening-templates` | `Namespace`, `ClusterRole`, `ClusterRoleBinding`, `MutatingWebhookConfiguration`, `CustomResourceDefinition`, `ValidatingWebhookConfiguration`, `DevWorkspaceOperatorConfig`, `Bundle`, `WeeboSiConfig`, `WeeboSiTeam`, `WeeboSiUser`, `ForgejoNamespacePolicy` | tous | `che`<br/>`che-app`<br/>`che-app-bis`<br/>`devworkspace-operator`<br/>`eclipse-che-operator`<br/>`weebo-si-endpoint-gateway`<br/>`weebo-si-hardening-config`<br/>`weebo-si-hardening-operator` | `app of apps` |
 | `dev-base` | `oci://ghcr.io/batlehub/batlehub/charts/batlehub`<br/>`oci://code.forgejo.org/forgejo-helm/forgejo`<br/>`oci://ghcr.io/weebo-si-operator/charts/weebo-forgejo`<br/>`oci://ghcr.io/weebo-si-operator/charts/weebo-batlehub`<br/>`oci://ghcr.io/weebo-si-operator/charts/weebo-angos`<br/>`oci://ghcr.io/weebo-si-operator/charts/weebo-stalwart`<br/>ce dépôt | `argocd`, `angos`, `batlehub`, `forgejo`, `weebo-forgejo`, `weebo-batlehub`, `weebo-angos`, `angos-node`, `mail`, `weebo-stalwart` | `Namespace`, `ValkeyCluster`, `ClusterRole`, `ClusterRoleBinding`, `ClusterSecretStore`, `ClusterExternalSecret`, `CustomResourceDefinition`, `ValidatingWebhookConfiguration`, `ForgejoInstance`, `ForgejoNamespacePolicy`, `StalwartInstance`, `StalwartNamespacePolicy`, `StalwartDomain` | tous | `angos`<br/>`batlehub`<br/>`batlehub-app`<br/>`forgejo`<br/>`forgejo-app`<br/>`weebo-angos`<br/>`weebo-batlehub`<br/>`weebo-forgejo` | `app of apps` |
 | `infra` | `oci://ghcr.io/traefik/helm/traefik`<br/>`oci://quay.io/jetstack/charts/cert-manager`<br/>`oci://ghcr.io/bank-vaults/helm-charts/vault-operator`<br/>`oci://quay.io/jetstack/charts/trust-manager`<br/>`oci://ghcr.io/tarampampam/error-pages/charts/error-pages`<br/>`https://ghcr.io/external-secrets/charts`<br/>`https://ghcr.io/bank-vaults/helm-charts`<br/>`https://charts.dexidp.io`<br/>`https://kyverno.github.io/kyverno/`<br/>`https://charts.longhorn.io`<br/>`https://github.com/kubernetes-csi/external-snapshotter`<br/>`https://charts.goauthentik.io`<br/>`oci://ghcr.io/weebo-si-operator/charts/weebo-authentik`<br/>`oci://ghcr.io/weebo-si-operator/charts/weebo-openbao`<br/>`ghcr.io/external-secrets/charts`<br/>`ghcr.io/bank-vaults/helm-charts`<br/>ce dépôt | `argocd`, `auth`, `dex`, `cert-manager`, `kube-system`, `hook`, `longhorn`, `netbird`, `traefik`, `vault`, `vault-operator`, `vault-infra`, `external-secrets`, `local-path-storage`, `weebo-openbao`, `kubelet-serving-cert-approver` | `Namespace`, `CustomResourceDefinition`, `ClusterRole`, `Role`, `ClusterRoleBinding`, `RoleBinding`, `IngressClass`, `ValidatingWebhookConfiguration`, `MutatingWebhookConfiguration`, `ClusterIssuer`, `Vault`, `Bundle`, `Certificate`, `MutatingPolicy`, `GeneratingPolicy`, `PriorityClass`, `AuthentikInstance`, `AuthentikNamespacePolicy`, `OpenbaoInstance`, `OpenbaoNamespace`, `OpenbaoAccessLevel`, `OpenbaoSpaceLayout`, `OpenbaoOrganization`, `OpenbaoAccessGrant`, `AuthentikUser`, `AuthentikGroup`, `AuthentikBrand`, `AuthentikFlow`, `AuthentikScopeMapping`, `AuthentikBlueprint`, `RecurringJob`, `StorageClass` | tous | `auth`<br/>`auth-app`<br/>`authentik`<br/>`authentik-operator`<br/>`cert-manager`<br/>`dex`<br/>`error-pages-external`<br/>`error-pages-internal`<br/>`external-secrets`<br/>`hook`<br/>`hook-app`<br/>`ingress`<br/>`ingress-app`<br/>`kyverno`<br/>`local-storage`<br/>`longhorn`<br/>`main-storage`<br/>`openbao-spaces`<br/>`snapshot-crds`<br/>`terra-authentik`<br/>`terra-vault`<br/>`traefik`<br/>`trust-manager`<br/>`vault`<br/>`vault-app`<br/>`vault-operator`<br/>`vault-webhook`<br/>`vpn`<br/>`weebo-openbao` | `app of apps` |
 | `monitoring` | `https://open-telemetry.github.io/opentelemetry-helm-charts`<br/>`https://github.com/batleforc/weebo-si-hardening`<br/>ce dépôt | `argocd`, `monitoring`, `obi` | `Namespace`, `ClusterRole`, `ClusterRoleBinding`, `ClusterSecretStore`, `ClusterExternalSecret` | tous | `clickstack`<br/>`clickstack-preauth`<br/>`monitoring`<br/>`obi`<br/>`otel-cluster`<br/>`otel-node` | `app of apps` |
+| `portal` | `oci://ghcr.io/batleforc/charts/weebo-portail`<br/>ce dépôt | `argocd`, `portal`, `catalog-public`, `catalog-unclaimed`, `catalog-platform` | `Namespace`, `CustomResourceDefinition`, `ClusterRole`, `ClusterRoleBinding`, `ValidatingAdmissionPolicy`, `ValidatingAdmissionPolicyBinding` | tous | `portal`<br/>`weebo-portail` | `app of apps` |
 | `security` | `https://kubearmor.github.io/charts`<br/>ce dépôt | `argocd`, `kubearmor` | `Namespace`, `ClusterRole`, `ClusterRoleBinding`, `MutatingWebhookConfiguration`, `ValidatingWebhookConfiguration`, `CustomResourceDefinition`, `KubeArmorPolicy` | tous | `kubearmor`<br/>`kubearmor-app`<br/>`kubearmor-operator` | `app of apps` |
+| `team-mobile` | `https://git.weebo.poc/mobile/platform.git` | `team-mobile` | aucun | `Component`, `WeeboSiProject` | `team-mobile` | `catalog-teams` |
+| `team-weebo` | `https://git.weebo.poc/weebo/platform.git` | `team-weebo` | aucun | `Component`, `WeeboSiProject` | `team-weebo` | `catalog-teams` |
 
 ## Rôles de projet
 
@@ -115,4 +122,5 @@ Projet `default` : Verrouillé (`2.argo/app`, `lockDefaultProject: true`) : aucu
 | `che-config-batleforc` | `user-batleforc` | `max@weebo.internal` | `p, proj:che-config-batleforc:user-batleforc, applications, get, che-config-batleforc/*, allow`<br/>`p, proj:che-config-batleforc:user-batleforc, applications, sync, che-config-batleforc/*, allow` |
 | `che-users` | `user-batleforc` | `max@weebo.internal` | `p, proj:che-users:user-batleforc, applications, get, che-users/che-user-batleforc, allow`<br/>`p, proj:che-users:user-batleforc, applications, sync, che-users/che-user-batleforc, allow` |
 | `che-users` | `user-batleforc-test` | `batleforc-test@weebo.internal` | `p, proj:che-users:user-batleforc-test, applications, get, che-users/che-user-batleforc-test, allow`<br/>`p, proj:che-users:user-batleforc-test, applications, sync, che-users/che-user-batleforc-test, allow` |
+| `che-users` | `user-mobile-test` | `mobile-test@weebo.internal` | `p, proj:che-users:user-mobile-test, applications, get, che-users/che-user-mobile-test, allow`<br/>`p, proj:che-users:user-mobile-test, applications, sync, che-users/che-user-mobile-test, allow` |
 

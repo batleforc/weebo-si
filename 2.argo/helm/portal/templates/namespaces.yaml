@@ -1,0 +1,21 @@
+{{- /*
+The catalog's two namespaces (RFC 0007 §6.4): no pod ever runs there, they
+only hold catalog objects, the Roles and bindings of the weebo-portail chart
+and the index ConfigMap. catalog-public is read by every user,
+catalog-unclaimed by admins only. RFC 0008 §6.7: catalog-platform holds the
+Build of the global bricks, read by weebo_moderator alone.
+*/ -}}
+{{- range list .Values.weeboPortail.catalog.publicNamespace .Values.weeboPortail.catalog.unclaimedNamespace .Values.weeboPortail.catalog.platformNamespace }}
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: {{ . }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "-2"
+  labels:
+    app.kubernetes.io/name: portal
+    pod-security.kubernetes.io/enforce: restricted
+    pod-security.kubernetes.io/audit: restricted
+    pod-security.kubernetes.io/warn: restricted
+{{- end }}

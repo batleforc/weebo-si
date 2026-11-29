@@ -1,0 +1,108 @@
+{{- /*
+Per team (values.yaml `teams`), what RFC 0007 §6.4 asks weebo-si to lay by
+hand until the hardening's H1:
+- the namespace team-<team>, labelled platform.weebo.io/team (what makes it
+  a team namespace for the catalog operator) and weebo.io/team (whose team
+  it is). No pod runs there;
+- the RoleBinding catalog-operator-rbac: the only place where the operator
+  may write Roles and RoleBindings (always bounded by the weebo-portail
+  chart's catalog-operator-grants policy);
+- a ResourceQuota on the Components (threat T14);
+- the AppProject team-<team>: the declaration repository, this namespace,
+  and two kinds, Component and WeeboSiProject;
+- the Application team-<team> that syncs the repository into it.
+*/ -}}
+{{- range $team, $t := .Values.teams }}
+{{- $ns := printf "team-%s" $team }}
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: {{ $ns }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+  labels:
+    platform.weebo.io/team: {{ $team | quote }}
+    weebo.io/team: {{ $team | quote }}
+    pod-security.kubernetes.io/enforce: restricted
+    pod-security.kubernetes.io/audit: restricted
+    pod-security.kubernetes.io/warn: restricted
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: catalog-operator-rbac
+  namespace: {{ $ns }}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  # From the weebo-portail chart: roles and rolebindings, nothing else.
+  name: catalog-operator-rbac
+subjects:
+  - kind: ServiceAccount
+    name: {{ $.Values.operator.serviceAccount }}
+    namespace: {{ $.Values.operator.namespace }}
+---
+apiVersion: v1
+kind: ResourceQuota
+metadata:
+  name: catalog
+  namespace: {{ $ns }}
+spec:
+  hard:
+    count/components.catalog.weebo.io: {{ $.Values.componentQuota | quote }}
+    {{- if $.Values.forgejoOrganizations.enabled }}
+    count/forgejoorganizations.forgejo.weebo.io: {{ $.Values.forgejoOrganizations.quota | quote }}
+    {{- end }}
+---
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: {{ $ns }}
+  namespace: argocd
+spec:
+  description: {{ printf "Dépôt de déclaration de la team %s (RFC 0007)" $team | quote }}
+  sourceRepos:
+    - {{ required (printf "teams.%s.declarationRepo is required" $team) $t.declarationRepo | quote }}
+  destinations:
+    - server: https://kubernetes.default.svc
+      namespace: {{ $ns }}
+  clusterResourceWhitelist: []
+  namespaceResourceWhitelist:
+    - group: catalog.weebo.io
+      kind: Component
+    - group: hardening.weebo.io
+      kind: WeeboSiProject
+    {{- if $.Values.forgejoOrganizations.enabled }}
+    - group: forgejo.weebo.io
+      kind: ForgejoOrganization
+    {{- end }}
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: {{ $ns }}
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+spec:
+  project: {{ $ns }}
+  source:
+    repoURL: {{ $t.declarationRepo | quote }}
+    path: .
+    targetRevision: {{ $t.targetRevision | default "main" | quote }}
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: {{ $ns }}
+  syncPolicy:
+    automated:
+      # A Component removed from Git leaves the catalog.
+      prune: true
+      selfHeal: true
+    retry:
+      limit: 5
+      backoff:
+        duration: 5s
+        factor: 2
+        maxDuration: 5m
+{{- end }}

@@ -9,6 +9,11 @@ dex:
   theme:
     enabled: true
     title: "Weebo Kube"
+  # config.expiry.idTokens, a Go duration -- absent on purpose: no expiry block
+  # is rendered and Dex's default applies, as before (RFC 0007, decision O2).
+  # Global: shorter than Che's refresh interval logs Che users out.
+  # expiry:
+  #   idTokens: "24h"
   # The weebo connector's issuer and clientID are NOT pinned here: dex reads
   # both from mv/dex/auth (AUTHENTIK_URL / AUTHENTIK_CLIENT_ID), which is
   # written by whoever owns the che application. Hardcoding the issuer meant

@@ -38,6 +38,7 @@ Le hook `pre-commit` (cog.toml) la lance dès qu'un commit touche `2.argo/helm`,
 - [kubearmor](/docs/security/network-flows/kubearmor)
 - [main-storage](/docs/security/network-flows/main-storage)
 - [monitoring](/docs/security/network-flows/monitoring)
+- [portal](/docs/security/network-flows/portal)
 - [vault](/docs/security/network-flows/vault)
 - [vpn](/docs/security/network-flows/vpn)
 
@@ -129,6 +130,12 @@ flowchart LR
   end
   subgraph ns_obi["obi"]
     n_ns_obi_e941c2["tous les pods"]
+  end
+  subgraph ns_portal["portal"]
+    n_ns_portal_ec599c["catalog-operator"]
+    n_ns_portal_cb8141["portal"]
+    n_ns_portal_4a9b24["svc portal"]
+    n_ns_portal_f32f95["tous les pods"]
   end
   subgraph ns_s3["s3"]
     n_ns_s3_aa1591["svc main-console"]
@@ -245,6 +252,7 @@ flowchart LR
   n_ns_netbird_45c447 ==>|"via Traefik : git.weebo.poc"| n_ns_forgejo_881e90
   n_ns_netbird_45c447 ==>|"via Traefik : longhorn.weebo.poc"| n_ns_longhorn_3ce2a9
   n_ns_netbird_45c447 ==>|"via Traefik : clickstack.weebo.poc"| n_ns_monitoring_adae0f
+  n_ns_netbird_45c447 ==>|"via Traefik : portal.weebo.poc"| n_ns_portal_4a9b24
   n_ns_netbird_45c447 ==>|"via Traefik : s3-main.weebo.poc"| n_ns_s3_aa1591
   n_ns_netbird_45c447 ==>|"via Traefik : truc.weebo.poc"| n_ns_traefik_67721a
   n_ns_netbird_45c447 ==>|"via Traefik : vault.weebo.poc"| n_ns_vault_b5391e
@@ -254,6 +262,9 @@ flowchart LR
   n_ns_netbird_b1fc84 -->|"TCP 8200"| n_ns_vault_da07f8
   n_ns_obi_e941c2 -->|"egress non restreint"| n_entity_open_f65d5d
   n_ns_obi_e941c2 -->|"TCP 4317, TCP 4318"| n_ns_monitoring_1d4c40
+  n_ns_portal_ec599c ==>|"via Traefik : git.weebo.poc"| n_ns_forgejo_881e90
+  n_ns_portal_cb8141 ==>|"via Traefik : dex.weebo.poc"| n_ns_dex_bea24e
+  n_ns_portal_f32f95 -->|"egress non restreint"| n_entity_open_f65d5d
   n_ns_s3_0ff49c -->|"egress non restreint"| n_entity_open_f65d5d
   n_ns_s3_0ff49c ==>|"via Traefik : auth.weebo.poc"| n_ns_auth_3aba95
   n_ns_s3_0ff49c -->|"tous ports"| n_ns_s3_0ff49c

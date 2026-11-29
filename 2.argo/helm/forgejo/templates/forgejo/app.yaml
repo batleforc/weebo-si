@@ -286,6 +286,17 @@ spec:
               ENABLE_OPENID_SIGNIN: false
               ENABLE_OPENID_SIGNUP: false
             {{- end }}
+            # Forgejo as an OAuth2 provider (weebo-portail RFC 0010 §13 phase 2,
+            # threat T5): a leaked token is short-lived. Its tokens have no
+            # scope (full access as the user) and no revocation API.
+            # Instance-wide: Che's "sign in with Forgejo" gets the same limits.
+            oauth2:
+              # Seconds.
+              ACCESS_TOKEN_EXPIRATION_TIME: 300
+              # Hours (Forgejo's unit for this key; default 730).
+              REFRESH_TOKEN_EXPIRATION_TIME: 1
+              # A refresh token works once; a replayed one is refused.
+              INVALIDATE_REFRESH_TOKENS: true
             {{- if $f.theme.enabled }}
             ui:
               THEMES: {{ $theme.themes }}

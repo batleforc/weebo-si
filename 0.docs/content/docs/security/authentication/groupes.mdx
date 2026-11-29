@@ -22,12 +22,14 @@ flowchart TB
   n_group_batleforc_org_dev_267fd6("batleforc-org_dev")
   n_user_batleforc_01dd2e(["👤 batleforc"])
   n_user_batleforc_test_74b72b(["👤 batleforc-test"])
+  n_user_mobile_test_3336a7(["👤 mobile-test"])
   n_group_weebo_moderator_a8f585 -.->|"inclus dans"| n_group_weebo_user_58ae05
   n_group_weebo_admin_38219b -.->|"inclus dans"| n_group_weebo_moderator_a8f585
   n_user_batleforc_01dd2e -->|"membre"| n_group_weebo_admin_38219b
   n_user_batleforc_01dd2e -->|"membre"| n_group_batleforc_a99536
   n_user_batleforc_01dd2e -->|"membre"| n_group_batleforc_org_owner_78e71b
   n_user_batleforc_test_74b72b -->|"membre"| n_group_weebo_user_58ae05
+  n_user_mobile_test_3336a7 -->|"membre"| n_group_weebo_user_58ae05
 ```
 
 ## Utilisateurs
@@ -36,6 +38,7 @@ flowchart TB
 |---|---|---|---|---|---|
 | `batleforc` | max | `max@weebo.internal` | `weebo_admin`, `batleforc`, `batleforc-org_owner` | `weebo_admin`, `weebo_moderator`, `weebo_user`, `batleforc`, `batleforc-org_owner` | oui |
 | `batleforc-test` | batleforc-test | `batleforc-test@weebo.internal` | `weebo_user` | `weebo_user` | oui |
+| `mobile-test` | mobile-test | `mobile-test@weebo.internal` | `weebo_user` | `weebo_user` | oui |
 
 ## Applications Argo CD visibles
 
@@ -50,6 +53,7 @@ Ces rôles, comme les RoleBindings `labsso:<email>` de l'apiserver, font confian
 | `batleforc` | `che-users/che-user-batleforc` (get, sync) | rôle `proj:che-users:user-batleforc` : `max@weebo.internal` |
 | `batleforc` | `che-config-batleforc/*` (get, sync) | rôle `proj:che-config-batleforc:user-batleforc` : `max@weebo.internal` |
 | `batleforc-test` | `che-users/che-user-batleforc-test` (get, sync) | rôle `proj:che-users:user-batleforc-test` : `batleforc-test@weebo.internal` |
+| `mobile-test` | `che-users/che-user-mobile-test` (get, sync) | rôle `proj:che-users:user-mobile-test` : `mobile-test@weebo.internal` |
 
 ## Accès aux applications
 
@@ -66,6 +70,7 @@ Ces rôles, comme les RoleBindings `labsso:<email>` de l'apiserver, font confian
 | `batleforc-org_dev` | — | — | — | — | — | — | — | — | — | — | — | — | — |
 | 👤 `batleforc` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | 👤 `batleforc-test` | — | ✅ | — | — | — | — | — | ✅ | — | — | ✅ | — | ✅ |
+| 👤 `mobile-test` | — | ✅ | — | — | — | — | — | ✅ | — | — | ✅ | — | ✅ |
 
 ## Claims émises
 
@@ -84,8 +89,10 @@ Chaque endroit du rendu (et de la configuration Pulumi d'Argo CD) qui nomme un g
 
 | Groupe | App Argo CD | Objet | Champ |
 |---|---|---|---|
+| `weebo_user` | `portal` | `portal/Application/weebo-portail` | `spec.source.helm.valuesObject.catalog.publicReadersGroup` |
 | `weebo_moderator` | `batlehub` | `batlehub/Application/batlehub-app` | `spec.source.helm.valuesObject.config.auth[0].role_mappings.weebo_moderator` |
 | `weebo_moderator` | `batlehub` | `batlehub/BatleHubLocalInstance/main` | `spec.config.auth[0].role_mappings.weebo_moderator` |
+| `weebo_moderator` | `portal` | `portal/Application/weebo-portail` | `spec.source.helm.valuesObject.catalog.platformOwnerGroup` |
 | `weebo_moderator` | `auth` | `auth/AuthentikScopeMapping/rustfs-policies` | `spec.expression` |
 | `weebo_admin` | `app of apps` | `development/ClusterRoleBinding/weebo-admin-crb` | `subjects[0].name` |
 | `weebo_admin` | `angos` | `angos/AngosLocalInstance/registry` | `spec.global.access.jobs[0]` |

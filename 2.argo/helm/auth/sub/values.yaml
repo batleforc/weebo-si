@@ -228,6 +228,17 @@ identity:
         isActive: true
         groupRefs:
           - weebo_user
+      # The member of the second team `mobile`, for the proofs of the portal's
+      # catalog (weebo-portail RFC 0007 §6.P: 5, 7, 8). Same email as
+      # che/hardening's users.mobile-test. No password in git: onboard it like
+      # anyone (runbook onboarding-utilisateur).
+      - crName: mobile-test
+        username: mobile-test
+        name: mobile-test
+        email: mobile-test@weebo.internal
+        isActive: true
+        groupRefs:
+          - weebo_user
 
 # ---------------------------------------------------------------------------
 # Phase 2 -- brand. Mirrors the `authentik_brand.default` half of flow.tf.
@@ -495,6 +506,9 @@ scopeMappings:
 # is built from, so a slug that does not match the live application silently
 # points every consumer at a non-existent issuer. See MIGRATION.md 3.3.
 # ---------------------------------------------------------------------------
+# `catalogComponent: team-<team>.<project>` on an entry labels its CR
+# catalog.weebo.io/component: the catalog operator (weebo-portail RFC 0007
+# phase 4) shows it as a facet of that project. Absent: no label.
 applications:
   # --- Phase 3: proxy providers. No Vault secret involved, so these can move
   # independently of the oauth2 blocker below. -----------------------------

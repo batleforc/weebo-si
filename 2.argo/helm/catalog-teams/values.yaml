@@ -1,0 +1,73 @@
+repo: ""
+project: ""
+branch: ""
+
+# Passed down from 2.argo/app, as for every chart; unused here.
+traefik:
+  ips: ""
+
+# The weebo-portail release: the catalog operator's ServiceAccount
+# (system:serviceaccount:portal:catalog-operator).
+operator:
+  namespace: portal
+  serviceAccount: catalog-operator
+
+# Most Components a team may declare (threat T14 of RFC 0007).
+componentQuota: 100
+
+# weebo-portail RFC 0010 phase 3 (§6.3, §13): a team creates its own Forgejo
+# organizations, named `<team>-…`, from the portal's Self-service tab. Off:
+# nothing below is rendered. Needs weebo-forgejo with organization patterns
+# (weebo-operator-kit > v0.33.0): an older operator reads `<team>-*` as a
+# literal name and refuses everything, which is safe. Rollback: turn this
+# off BEFORE going back to an older weebo-forgejo, or the generated Deny
+# rules turn into literal names that deny nothing.
+forgejoOrganizations:
+  enabled: false
+  # Most ForgejoOrganizations a team may declare.
+  quota: 5
+
+# The teams that declare projects (RFC 0007 §6.4, decisions Q39 and O9).
+# Each team's name must be the name of its WeeboSiTeam
+# (2.argo/helm/che/hardening, teams.<name>): the operator gives read rights to
+# the active WeeboSiUser of that team.
+#
+# `declarationRepo` is the team's declaration repository (`<team>/platform`
+# on Forgejo, RFC 0007 §6.4 and decision O10). It is NOT created by this
+# chart, and nothing here calls Forgejo. To create, by hand, before syncing:
+#   1. on git.weebo.poc, the organization `<team>` and the repository
+#      `<team>/platform`, public (Argo CD reads it without credentials);
+#   2. in it, the files of declarations/<team>/ of this chart, at its root;
+#   3. only that team's members (and the admins) may push to it: a push is a
+#      declaration (threat T13);
+#   4. protect its `main` (weebo-portail RFC 0010 §13, decision 14), in
+#      Forgejo, Settings > Branches > Add a protection rule for `main`:
+#      « Disable push » (no direct commit, even for writers), merge
+#      whitelist restricted to the team `<team>` of the organization `<team>`,
+#      at least one approval. Forgejo offers a direct commit to whoever can
+#      push: without this rule the portal's « Créer le fichier » link would
+#      skip the review. Until it is set the portal shows « à faire » and
+#      gives no link. A Forgejo setting, not a manifest: nothing here lays it.
+# The Application syncs the whole repository into team-<team>; its
+# AppProject lets through two kinds only, Component and WeeboSiProject.
+#
+# `members` (only read with forgejoOrganizations.enabled): the team's
+# developers, `<Forgejo login>: <Kubernetes user name>`, for instance
+#   max: "labsso:max@weebo.internal"
+# The login is `preferred_username` (what the portal looks for); the user
+# name is what the apiserver calls them (OIDC prefix and e-mail). Each gets
+# a ForgejoUser in team-<team>, observed, never managed: the account is the
+# one Forgejo made at their first OIDC login. It is what an organization's
+# `ownerRef` points to, and who the generated policy lets own one. Keep it
+# in step with the team's WeeboSiUsers (2.argo/helm/che/hardening).
+teams:
+  weebo:
+    declarationRepo: https://git.weebo.poc/weebo/platform.git
+    targetRevision: main
+    members: {}
+  # The second team, for the proofs of RFC 0007 §6.P (5, 7, 8): its member
+  # is the WeeboSiUser `mobile-test` (2.argo/helm/che/hardening).
+  mobile:
+    declarationRepo: https://git.weebo.poc/mobile/platform.git
+    targetRevision: main
+    members: {}

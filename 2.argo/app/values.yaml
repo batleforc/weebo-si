@@ -58,6 +58,17 @@ kubearmor:
   enabled: true
   project: security
 
+# The weebo-portail portal and catalog operator (2.argo/helm/portal, RFC 0007).
+portal:
+  enabled: true
+  project: portal
+
+# The team namespaces of the catalog (2.argo/helm/catalog-teams, RFC 0007
+# phase 2): team-weebo and team-mobile, until weebo-si-hardening creates them.
+catalogTeams:
+  enabled: true
+  project: catalog-teams
+
 # The BatleHub stylesheet of the Argo CD UI (templates/argocd-theme.yaml), built
 # by 3.custo/batlehub-theme into files/argocd-theme/. ui.cssurl, which loads it,
 # is set where Argo CD is installed (1.pulu-conf).
@@ -432,3 +443,61 @@ project:
         kind: "CustomResourceDefinition"
       - group: "security.kubearmor.com"
         kind: "KubeArmorPolicy"
+  # weebo-portail (RFC 0007 §6.4): its own project rather than dev-base, so the
+  # ValidatingAdmissionPolicy kinds it needs (catalog-operator-grants) are
+  # open to it alone.
+  - name: portal
+    includeBaseRepo: true
+    sourceRepo:
+      - oci://ghcr.io/batleforc/charts/weebo-portail
+    dest:
+      # The weebo-portail Application the wrapper renders lives in argocd.
+      - server: https://kubernetes.default.svc
+        namespace: "argocd"
+      - server: https://kubernetes.default.svc
+        namespace: "portal"
+      # Created by the wrapper; the chart puts its Roles, bindings and the
+      # index ConfigMap in them.
+      - server: https://kubernetes.default.svc
+        namespace: "catalog-public"
+      - server: https://kubernetes.default.svc
+        namespace: "catalog-unclaimed"
+      # RFC 0008 §6.7: the Builds of the global bricks.
+      - server: https://kubernetes.default.svc
+        namespace: "catalog-platform"
+    clusterResourceWhitelist:
+      - group: ""
+        kind: "Namespace"
+      - group: "apiextensions.k8s.io"
+        kind: "CustomResourceDefinition"
+      # The operator's ClusterRole, catalog-reader and catalog-index-reader.
+      - group: "rbac.authorization.k8s.io"
+        kind: "ClusterRole"
+      - group: "rbac.authorization.k8s.io"
+        kind: "ClusterRoleBinding"
+      # catalog-operator-grants: bounds the Roles and bindings the operator
+      # may write.
+      - group: "admissionregistration.k8s.io"
+        kind: "ValidatingAdmissionPolicy"
+      - group: "admissionregistration.k8s.io"
+        kind: "ValidatingAdmissionPolicyBinding"
+  # The team namespaces of the catalog (2.argo/helm/catalog-teams): the
+  # namespaces, their RoleBinding and quota, and each team's AppProject and
+  # Application, which live in argocd. Each team's own Application is in its
+  # own project team-<team> (rendered by that chart), not in this one.
+  - name: catalog-teams
+    includeBaseRepo: true
+    dest:
+      - server: https://kubernetes.default.svc
+        namespace: "argocd"
+      - server: https://kubernetes.default.svc
+        namespace: "team-weebo"
+      - server: https://kubernetes.default.svc
+        namespace: "team-mobile"
+    clusterResourceWhitelist:
+      - group: ""
+        kind: "Namespace"
+      # weebo-portail RFC 0010 phase 3: the policy that chart generates
+      # (forgejoOrganizations.enabled), cluster-scoped.
+      - group: "forgejo.weebo.io"
+        kind: "ForgejoNamespacePolicy"

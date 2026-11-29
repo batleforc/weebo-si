@@ -402,6 +402,15 @@ operator:
         namespaces: [forgejo]
         allowedKinds: [ForgejoOAuth2Application]
         allowedUsers: ["@instance-admin"]
+      # weebo-portail RFC 0010 phase 2: the portal's OAuth2 application and
+      # its owner, the bot portal-oauth-owner (2.argo/helm/portal,
+      # templates/forgejo-oauth.yaml, rendered only with
+      # weeboPortail.selfService.openPullRequests). That user alone: the
+      # namespace cannot declare or reference any other account.
+      - effect: Allow
+        namespaces: [portal]
+        allowedKinds: [ForgejoUser, ForgejoOAuth2Application]
+        allowedUsers: [portal-oauth-owner]
 
   # OAuth2 applications for apps that sign in with Forgejo
   # (templates/operator/oauth2-applications.yaml), one

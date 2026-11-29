@@ -1,0 +1,28 @@
+# Seed of the declaration repository mobile/platform (values.yaml,
+# teams.mobile): copy this file at its root. Two declarations made to be
+# refused, the proofs of RFC 0007 §6.P.5 and §6.P.6.
+#
+# §6.P.5: weebo's repository, declared by mobile. Expected:
+#   Ready=False, OwnerNotConfirmed, and a status without any field of it.
+apiVersion: catalog.weebo.io/v1alpha1
+kind: Component
+metadata:
+  name: weebodevimage
+  namespace: team-mobile
+spec:
+  locations:
+    - forge: forgejo
+      slug: batleforc-org/WeeboDevImage
+---
+# §6.P.6: a repository outside allowed_owners, on a forge phase 2 does not
+# read. Expected: Ready=False, LocationNotAllowed, and no call to it in the
+# operator's log.
+apiVersion: catalog.weebo.io/v1alpha1
+kind: Component
+metadata:
+  name: linux
+  namespace: team-mobile
+spec:
+  locations:
+    - forge: github
+      slug: torvalds/linux

@@ -13,6 +13,7 @@
     "kubearmor",
     "main-storage",
     "monitoring",
+    "portal",
     "vault",
     "vpn"
   ]

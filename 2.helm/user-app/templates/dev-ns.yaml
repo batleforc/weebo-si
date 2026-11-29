@@ -45,3 +45,24 @@ roleRef:
   name: {{ . }}
   apiGroup: rbac.authorization.k8s.io
 {{- end }}
+---
+# weebo-portail RFC 0009 §6.2 (decision V1): this person reads the
+# WorkspaceUsage (volume filling, quotas) the catalog operator writes in
+# their namespace, with their own token. The ClusterRole is the weebo-portail
+# chart's; the operator holds no right on Roles nor RoleBindings here, so it
+# is laid by this chart. Additive: without the CRD it grants nothing.
+kind: RoleBinding
+apiVersion: rbac.authorization.k8s.io/v1
+metadata:
+  name: dev-ws-{{ $user }}-workspace-usage-reader
+  namespace: dev-ws-{{ $user }}
+  labels:
+    app.kubernetes.io/part-of: che.eclipse.org
+subjects:
+  - kind: User
+    name: {{ $kubeUser | quote }}
+    apiGroup: rbac.authorization.k8s.io
+roleRef:
+  kind: ClusterRole
+  name: workspace-usage-reader
+  apiGroup: rbac.authorization.k8s.io

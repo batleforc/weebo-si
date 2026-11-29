@@ -36,6 +36,12 @@ spec:
           enablePasswordDB: false
           oauth2:
             skipApprovalScreen: true
+          {{- with (.Values.dex.expiry | default dict).idTokens }}
+          # Global: every client's id token, Che's and kubectl's too (values.yaml,
+          # dex.expiry). Unset, no block at all and Dex keeps its default.
+          expiry:
+            idTokens: {{ . | quote }}
+          {{- end }}
           {{- if .Values.dex.theme.enabled }}
           # The BatleHub theme (templates/dex/theme.yaml). dir is the image's
           # own web directory: the stock templates and static files, plus the
@@ -78,8 +84,11 @@ spec:
             # Trusting che-cluster lets Che ask for that audience
             # (audience:server:client_id:weebo-kube), so the token its
             # dashboard forwards to the apiserver is accepted.
+            # portal: same need as Che, for the weebo-portail portal (RFC 0007,
+            # 2.argo/helm/portal), whose session is that token.
             trustedPeers:
             - che-cluster
+            - portal
           # Che (2.argo/helm/che/sub, networking.auth). Its gateway and
           # che-server log in here rather than at Authentik directly: dex is
           # the only issuer the apiserver trusts. Same id and secret as the
@@ -91,6 +100,15 @@ spec:
             - 'https://cde.dev.weebo.poc/oauth/callback'
             name: 'Eclipse Che'
             secretEnv: AUTHENTIK_CLIENT_SECRET
+          # The weebo-portail portal (RFC 0007 §6.4, 2.argo/helm/portal). Dex
+          # only reads mv/dex/*, so 2.terra/vault/terra-map/portal.tf writes the
+          # one secret twice: mv/dex/portal here, mv/portal/oidc for the portal.
+          # Without mv/dex/portal the injection fails and Dex does not restart.
+          - id: portal
+            redirectURIs:
+            - 'https://portal.weebo.poc/auth/callback'
+            name: 'Weebo Portail'
+            secretEnv: PORTAL_CLIENT_SECRET
 
         envVars:
           - name: "AUTHENTIK_URL"
@@ -101,6 +119,8 @@ spec:
             value: "vault:mv/data/dex/auth#AUTHENTIK_CLIENT_ID"
           - name: "KUBE_CLIENT_SECRET"
             value: "vault:mv/data/dex/config#KUBE_CLIENT_SECRET"
+          - name: "PORTAL_CLIENT_SECRET"
+            value: "vault:mv/data/dex/portal#client_secret"
         {{- if .Values.dex.theme.enabled }}
         volumes:
           - name: theme

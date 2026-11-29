@@ -47,6 +47,9 @@ flowchart LR
     n_ns_netbird_45c447["exit-node-ingress"]
     n_ns_netbird_b1fc84["tous les pods"]
   end
+  subgraph ns_portal["portal"]
+    n_ns_portal_4a9b24["svc portal"]
+  end
   subgraph ns_s3["s3"]
     n_ns_s3_aa1591["svc main-console"]
   end
@@ -63,6 +66,7 @@ flowchart LR
   n_ns_netbird_45c447 ==>|"via Traefik : git.weebo.poc"| n_ns_forgejo_881e90
   n_ns_netbird_45c447 ==>|"via Traefik : longhorn.weebo.poc"| n_ns_longhorn_3ce2a9
   n_ns_netbird_45c447 ==>|"via Traefik : clickstack.weebo.poc"| n_ns_monitoring_adae0f
+  n_ns_netbird_45c447 ==>|"via Traefik : portal.weebo.poc"| n_ns_portal_4a9b24
   n_ns_netbird_45c447 ==>|"via Traefik : s3-main.weebo.poc"| n_ns_s3_aa1591
   n_ns_netbird_45c447 ==>|"via Traefik : truc.weebo.poc"| n_ns_traefik_67721a
   n_ns_netbird_45c447 ==>|"via Traefik : vault.weebo.poc"| n_ns_vault_b5391e

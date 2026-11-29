@@ -67,8 +67,9 @@ Règles communes, sur les claims puis sur l'utilisateur obtenu :
 
 | Client | Nom | Redirections | Pairs de confiance |
 |---|---|---|---|
-| `weebo-kube` | Kube App | `https://dex.weebo.poc/callback`<br/>`http://localhost:8000` | `che-cluster` |
+| `weebo-kube` | Kube App | `https://dex.weebo.poc/callback`<br/>`http://localhost:8000` | `che-cluster`, `portal` |
 | `che-cluster` | Eclipse Che | `https://cde.dev.weebo.poc/oauth/callback` | — |
+| `portal` | Weebo Portail | `https://portal.weebo.poc/auth/callback` | — |
 
 ## RBAC
 

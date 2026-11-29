@@ -1,0 +1,18 @@
+apiVersion: v2
+name: catalog-teams
+description: >-
+  The team namespaces of the weebo-portail catalog (RFC 0007 §6.4, phase 2),
+  laid by hand until weebo-si-hardening creates them (H1): per team, the
+  namespace team-<team>, the RoleBinding that lets the catalog operator write
+  read rights there, a ResourceQuota, and the AppProject and Application of
+  the team's declaration repository.
+type: application
+version: 0.1.0
+appVersion: "0.1.0"
+
+dependencies:
+  # Shared value checks (templates/weebo-base.yaml).
+  # Argo CD runs `helm dependency build`; Chart.lock and charts/ stay out of git.
+  - name: weebo-base
+    version: 0.1.0
+    repository: file://../../../2.helm/weebo-base

@@ -1,0 +1,46 @@
+{{- if .Values.catalogTeams.enabled -}}
+---
+# The team namespaces of the weebo-portail catalog (RFC 0007 §6.4, phase 2):
+# team-<team>, its RoleBinding catalog-operator-rbac, its quota, and the
+# AppProject and Application of the team's declaration repository. Laid by
+# hand until weebo-si-hardening's H1; then removed from here first.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: catalog-teams
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/manifest-generate-paths: ".;/2.helm/weebo-base"
+    # After weebo-portail (wave 1): its ClusterRole catalog-operator-rbac
+    # and its Component CRD exist before the teams that use them.
+    argocd.argoproj.io/sync-wave: "2"
+spec:
+  project: {{ .Values.catalogTeams.project }}
+  source:
+    repoURL: '{{ .Values.repo }}'
+    path: '2.argo/helm/catalog-teams'
+    targetRevision: '{{ .Values.branch }}'
+    helm:
+      releaseName: catalog-teams
+      valuesObject:
+        project: "{{ .Values.catalogTeams.project }}"
+        repo: "{{ .Values.repo }}"
+        branch: "{{ .Values.branch }}"
+        traefik:
+          ips: "{{ .Values.traefik.ips }}"
+  destination:
+    server: 'https://kubernetes.default.svc'
+    namespace: 'argocd'
+  syncPolicy:
+    automated:
+      # No prune: removing a team must never take its namespace, and the
+      # declarations in it, along without a human.
+      prune: false
+      selfHeal: true
+    retry:
+      limit: 5
+      backoff:
+        duration: 5s
+        factor: 2
+        maxDuration: 5m
+{{- end -}}

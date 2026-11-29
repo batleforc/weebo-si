@@ -1,0 +1,39 @@
+---
+# weebo-portail, from the chart its repository publishes: the CRDs, the
+# operator and the portal, their ClusterRoles, the catalog-operator-grants
+# ValidatingAdmissionPolicy and their CiliumNetworkPolicies (RFC 0007 §6.4).
+# Same shape as weebo-angos in 2.argo/helm/angos. Released into this chart's
+# namespace, so the `portal` Service the IngressRoute names lands here.
+#
+# Wave 2: after the catalog namespaces (-2) and the Secrets (1) it reads.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: weebo-portail
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "2"
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: {{ .Values.project }}
+  source:
+    chart: {{ .Values.chart.name }}
+    repoURL: {{ .Values.chart.repoURL }}
+    targetRevision: {{ .Values.chart.version }}
+    helm:
+      releaseName: weebo-portail
+      valuesObject:
+        {{- toYaml .Values.weeboPortail | nindent 8 }}
+  destination:
+    server: 'https://kubernetes.default.svc'
+    namespace: {{ .Release.Namespace }}
+  syncPolicy:
+    automated:
+      selfHeal: true
+    retry:
+      limit: 5
+      backoff:
+        duration: 5s
+        factor: 2
+        maxDuration: 5m

@@ -1,0 +1,82 @@
+---
+title: Décrire son projet
+description: "Déclarer un projet dans le catalogue du portail (portal.weebo.poc) : le Component de la team, le catalog-info.yaml du dépôt, la visibilité, les partages, et les briques qui s'y rattachent"
+---
+
+<Callout type="warn">
+**Pas encore actif sur le lab.** Le portail et son opérateur de catalogue (dépôt `weebo-portail`, RFC 0007) ne sont pas déployés : cette page décrit ce qui marchera à leur mise en service.
+</Callout>
+
+Le portail montre les projets que les teams **déclarent**. Une déclaration se fait des deux côtés : la team pose un `Component` dans son namespace, et le dépôt du projet confirme en nommant la team. Le portail ne lit que ce que Kubernetes vous laisse lire : il n'a aucun droit à lui.
+
+## 1. Le `Component`, dans le dépôt de déclaration de la team
+
+Dans le dépôt `<team>/platform` (appliqué par Argo CD dans le namespace `team-<team>`) :
+
+```yaml
+apiVersion: catalog.weebo.io/v1alpha1
+kind: Component
+metadata:
+  name: weebodevimage        # l'identifiant du projet dans le catalogue
+  namespace: team-weebo
+spec:
+  locations:
+    - forge: github          # forgejo, github ou gitlab
+      slug: batleforc/weebodevimage
+  visibility: Team           # Team (défaut) ou Public
+  sharedWith: [mobile]       # noms de teams, 16 au plus
+```
+
+- `locations` n'est jamais vide. Le **premier** emplacement décide du projet.
+- `visibility: Team` : seuls les membres de la team lisent le projet. `Public` : tout utilisateur connecté le lit aussi (une copie est tenue dans `catalog-public`).
+- `sharedWith` donne la lecture de **ce projet seulement** aux membres d'autres teams. Une team inconnue est ignorée (avertissement `UnknownTeam`).
+- `tabs.build` (facultatif) règle qui lit l'onglet Build ; il n'est jamais plus ouvert que le projet.
+
+## 2. Le `catalog-info.yaml`, à la racine du dépôt
+
+Au format Backstage ; `spec.owner` nomme la team (`weebo`, `group:weebo` ou `group:default/weebo`) :
+
+```yaml
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: weebodevimage
+  description: Images de workspace Che
+spec:
+  type: service
+  lifecycle: production
+  owner: weebo
+```
+
+Chaque emplacement est confirmé **séparément** : un dépôt sur deux forges porte le même `owner` des deux côtés. Un emplacement non confirmé n'est jamais lu. Le fichier fait au plus 64 Kio et 16 documents, sans ancres ni alias YAML.
+
+## 3. Lire le résultat
+
+Dans Argo CD, ou par `kubectl get component -n team-<team>` :
+
+| `Ready` / raison | Ce que ça veut dire | Quoi faire |
+| --- | --- | --- |
+| `True` | le projet est lu | — |
+| `OwnerNotConfirmed` | le descripteur ne nomme pas votre team, ou il est absent | corriger `spec.owner` |
+| `LocationNotAllowed` | dépôt hors des propriétaires autorisés, ou forge inconnue | demander un admin |
+| `NotATeamNamespace` | le `Component` n'est pas dans un namespace de team | le déplacer |
+| `DescriptorInvalid` | YAML illisible ou trop gros | corriger le fichier |
+| `ForgeUnreachable` | la forge ne répond pas ; le dernier état est gardé | attendre |
+| `LocationNotConfirmed` (avertissement) | un emplacement secondaire n'est pas confirmé | corriger son `owner` |
+
+Les messages sont en anglais, comme ceux des autres opérateurs.
+
+## 4. Rattacher une brique à son projet
+
+L'onglet **Déploiement** de la fiche liste ce que les briques savent du projet :
+
+- les **Applications Argo CD** dont le `repoURL` est un emplacement confirmé du projet ;
+- tout objet qui porte le label `catalog.weebo.io/component: <namespace>.<projet>`, par exemple `team-weebo.weebodevimage` : une `Application`, un `AngosRepository`, un `BatleHubNamespaceClaim` ou une `AuthentikApplication`. Dans weebo-si, la clé `catalogComponent` d'un dépôt angos, d'un claim BatleHub ou d'une application Authentik pose ce label.
+
+Le label n'est accepté que depuis le namespace de **votre** team ou un namespace de plateforme (sans team) : un objet d'une autre team, ou d'un namespace de workspace, ne se rattache pas à votre projet.
+
+L'état d'un objet angos, BatleHub ou Authentik est sa condition `Ready` : `Ready`, `Failed` ou `Unknown`. Le contrôle `objects` vaut « à faire » si un objet est `Failed`, « à surveiller » si un est `Unknown`.
+
+## 5. Retirer un projet
+
+Supprimer le `Component` du dépôt de déclaration. Sa copie publique et ses droits de partage partent avec lui.

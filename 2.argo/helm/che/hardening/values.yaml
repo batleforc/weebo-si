@@ -824,6 +824,17 @@ teams:
             selfHeal: true
           options: [ServerSideApply=true]
 
+  # The second team of the portal's catalog (weebo-portail RFC 0007 §6.P,
+  # 2.argo/helm/catalog-teams): it owns team-mobile and declares projects
+  # there. No feature and no workspace template: its member has no Che
+  # workspace (users.mobile-test has no `che` block).
+  mobile:
+    displayName: Mobile
+    priority: 200
+    namespaceSelector:
+      matchLabels:
+        weebo.io/team: mobile
+
 # The ForgejoNamespacePolicy che-workspaces (templates/forgejo-policy.yaml):
 # one rule per active user, letting dev-ws-<username> mint a
 # ForgejoAccessToken for <username> only (the token user-app renders with
@@ -938,3 +949,12 @@ users:
             extraAddons: []
           externalConfig:
             enabled: false
+  # The member of the second team `mobile`, for the proofs of the portal's
+  # catalog (weebo-portail RFC 0007 §6.P: 5, 7, 8). No `che` block: no
+  # workspace, no Application. Same email as AuthentikUser/mobile-test
+  # (auth/sub).
+  mobile-test:
+    username: mobile-test
+    email: mobile-test@weebo.internal
+    team: mobile
+    active: true

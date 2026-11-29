@@ -192,8 +192,8 @@
     "semantic_hash": ""
   },
   "0.docs/content/docs/meta.json": {
-    "mtime": 1795903142.2584705,
-    "seen": 1795903145.712026,
+    "mtime": 1795912989.574881,
+    "seen": 1795916047.488052,
     "ast_hash": "91b25f60cf6282e19604a2eb7467d855",
     "semantic_hash": ""
   },
@@ -204,8 +204,8 @@
     "semantic_hash": ""
   },
   "0.docs/content/docs/rfc/meta.json": {
-    "mtime": 1795909163.4107776,
-    "seen": 1795909166.6027234,
+    "mtime": 1795912989.575457,
+    "seen": 1795916047.488111,
     "ast_hash": "a64a7a0932f45ddd20b7cb82214840f0",
     "semantic_hash": ""
   },
@@ -378,9 +378,9 @@
     "semantic_hash": ""
   },
   "2.argo/app/values.yaml": {
-    "mtime": 1795858891.687326,
-    "seen": 1795859550.976331,
-    "ast_hash": "82ef3c46d492b50b836e266df62b2349",
+    "mtime": 1795915943.0270407,
+    "seen": 1795916047.4896014,
+    "ast_hash": "03f88230569256c6f10a8a7d108decf5",
     "semantic_hash": ""
   },
   "2.argo/helm/angos/Chart.yaml": {
@@ -402,9 +402,9 @@
     "semantic_hash": ""
   },
   "2.argo/helm/auth/main/values.yaml": {
-    "mtime": 1795312453.9691265,
-    "seen": 1795338281.1769586,
-    "ast_hash": "c9f9b7fd1504e749d6da5a895c8795b8",
+    "mtime": 1795915921.8961904,
+    "seen": 1795916047.4897366,
+    "ast_hash": "1bc3a4b1ebeeb2a9cf5848500f3a6fa0",
     "semantic_hash": ""
   },
   "2.argo/helm/auth/sub/Chart.yaml": {
@@ -954,9 +954,9 @@
     "semantic_hash": ""
   },
   "2.terra/vault/kustomization.yaml": {
-    "mtime": 1794002616.4079926,
-    "seen": 1794240045.8105192,
-    "ast_hash": "27315beda10fefd6bd1041bbc0a14184",
+    "mtime": 1795915932.424028,
+    "seen": 1795916047.4947383,
+    "ast_hash": "11ef7364fd6495d6246939cac486d920",
     "semantic_hash": ""
   },
   "2.terra/vault/volume.yaml": {
@@ -1176,8 +1176,8 @@
     "semantic_hash": ""
   },
   "0.docs/content/docs/left-todo.md": {
-    "mtime": 1795911891.2350109,
-    "seen": 1795911893.9276466,
+    "mtime": 1795912989.574778,
+    "seen": 1795916047.49643,
     "ast_hash": "87467ecfcc5315d1c1562c615538d085",
     "semantic_hash": ""
   },
@@ -1236,8 +1236,8 @@
     "semantic_hash": ""
   },
   "0.docs/content/docs/rfc/index.mdx": {
-    "mtime": 1795911119.7778397,
-    "seen": 1795911122.7684927,
+    "mtime": 1795912989.575384,
+    "seen": 1795916047.4967666,
     "ast_hash": "b2bfddac94077a53e427c405cc514341",
     "semantic_hash": ""
   },
@@ -1650,9 +1650,9 @@
     "semantic_hash": ""
   },
   "0.docs/content/docs/security/network-flows/meta.json": {
-    "mtime": 1795888230.5913942,
-    "seen": 1795900335.9370923,
-    "ast_hash": "e7a25e3498dd19959b6b34829fd18d9a",
+    "mtime": 1795916035.7887862,
+    "seen": 1795916047.4882662,
+    "ast_hash": "bd5910339c8a5bd37ae556c2f230e5b0",
     "semantic_hash": ""
   },
   "0.task/scripts/netflow.py": {
@@ -1662,81 +1662,81 @@
     "semantic_hash": ""
   },
   "0.docs/content/docs/security/network-flows/angos.mdx": {
-    "mtime": 1795888230.5886588,
-    "seen": 1795900335.9450314,
+    "mtime": 1795916035.7859826,
+    "seen": 1795916047.4973483,
     "ast_hash": "b319367a74ba31d2810651d68369a78e",
     "semantic_hash": ""
   },
   "0.docs/content/docs/security/network-flows/auth.mdx": {
-    "mtime": 1795888230.5889385,
-    "seen": 1795900335.9450324,
-    "ast_hash": "f0774f01c4412ee7f3a79ae658b7685b",
+    "mtime": 1795916035.7862253,
+    "seen": 1795916047.4973497,
+    "ast_hash": "27c210dbb5b857e7869765695ae6c8d5",
     "semantic_hash": ""
   },
   "0.docs/content/docs/security/network-flows/batlehub.mdx": {
-    "mtime": 1795888230.5891707,
-    "seen": 1795900335.9450338,
+    "mtime": 1795916035.786423,
+    "seen": 1795916047.4973512,
     "ast_hash": "2b07d0416cfe642ab62dbe66f0e2114d",
     "semantic_hash": ""
   },
   "0.docs/content/docs/security/network-flows/che.mdx": {
-    "mtime": 1795888230.5895503,
-    "seen": 1795900335.9450347,
+    "mtime": 1795916035.786722,
+    "seen": 1795916047.4973521,
     "ast_hash": "f2fb4485cb91d4d0e7694ecad0248f54",
     "semantic_hash": ""
   },
   "0.docs/content/docs/security/network-flows/database.mdx": {
-    "mtime": 1795888230.5897717,
-    "seen": 1795900335.9450357,
+    "mtime": 1795916035.7869308,
+    "seen": 1795916047.4973533,
     "ast_hash": "8dc24c33c0e31303662db683dc0a04cb",
     "semantic_hash": ""
   },
   "0.docs/content/docs/security/network-flows/forgejo.mdx": {
-    "mtime": 1795888230.5899808,
-    "seen": 1795900335.9450366,
+    "mtime": 1795916035.787129,
+    "seen": 1795916047.4973545,
     "ast_hash": "e4e1b4b21aaceb7555715e26e487e276",
     "semantic_hash": ""
   },
   "0.docs/content/docs/security/network-flows/hook.mdx": {
-    "mtime": 1795888230.5900958,
-    "seen": 1795900335.9450374,
+    "mtime": 1795916035.7872682,
+    "seen": 1795916047.4973555,
     "ast_hash": "a11697de4a0f72e9e2855a1fe908e1df",
     "semantic_hash": ""
   },
   "0.docs/content/docs/security/network-flows/index.mdx": {
-    "mtime": 1795888230.5884051,
-    "seen": 1795900335.9450383,
-    "ast_hash": "17b8c51102a9a07fec825413b1ccee1b",
+    "mtime": 1795916035.7857816,
+    "seen": 1795916047.4973567,
+    "ast_hash": "959696253b1023a615172eb278eadf71",
     "semantic_hash": ""
   },
   "0.docs/content/docs/security/network-flows/ingress.mdx": {
-    "mtime": 1795888230.590399,
-    "seen": 1795900335.945039,
+    "mtime": 1795916035.7875593,
+    "seen": 1795916047.4973578,
     "ast_hash": "c13239c0c16ab5999cb989125312045d",
     "semantic_hash": ""
   },
   "0.docs/content/docs/security/network-flows/main-storage.mdx": {
-    "mtime": 1795888230.5906885,
-    "seen": 1795900335.9450412,
+    "mtime": 1795916035.7878299,
+    "seen": 1795916047.49736,
     "ast_hash": "27e27fa98388623393a2497575d5c416",
     "semantic_hash": ""
   },
   "0.docs/content/docs/security/network-flows/monitoring.mdx": {
-    "mtime": 1795888230.5908813,
-    "seen": 1795900335.945042,
+    "mtime": 1795916035.7880306,
+    "seen": 1795916047.4973612,
     "ast_hash": "3d42494fd1fc77e541d88025ce784b5e",
     "semantic_hash": ""
   },
   "0.docs/content/docs/security/network-flows/vault.mdx": {
-    "mtime": 1795888230.5910852,
-    "seen": 1795900335.9450428,
+    "mtime": 1795916035.788393,
+    "seen": 1795916047.4973636,
     "ast_hash": "b7c8b89cca03100676b2df8a76f65864",
     "semantic_hash": ""
   },
   "0.docs/content/docs/security/network-flows/vpn.mdx": {
-    "mtime": 1795888230.591309,
-    "seen": 1795900335.9450438,
-    "ast_hash": "92ede97fceb3dacca98af767c6c32e42",
+    "mtime": 1795916035.7886822,
+    "seen": 1795916047.4973645,
+    "ast_hash": "0998b3a3adad78155b76f21b83c43be9",
     "semantic_hash": ""
   },
   "0.docs/content/docs/runbooks/bascule-weebo-si.mdx": {
@@ -1764,9 +1764,9 @@
     "semantic_hash": ""
   },
   "0.docs/content/docs/security/authentication/index.mdx": {
-    "mtime": 1795888241.2861547,
-    "seen": 1795900335.9449918,
-    "ast_hash": "fea1325def89cbcc5b221a3eb85a85bf",
+    "mtime": 1795916025.0333214,
+    "seen": 1795916047.4973083,
+    "ast_hash": "1198bbec6271f1793d13c574d1b853ab",
     "semantic_hash": ""
   },
   "3.custo/batlehub-theme/test/fixtures/dex-theme-classes.txt": {
@@ -1824,8 +1824,8 @@
     "semantic_hash": ""
   },
   "0.docs/content/docs/security/authentication/meta.json": {
-    "mtime": 1795888241.2888315,
-    "seen": 1795900335.9370909,
+    "mtime": 1795916025.0366163,
+    "seen": 1795916047.48826,
     "ast_hash": "707e70b3b405cb2435d5319d00340159",
     "semantic_hash": ""
   },
@@ -1842,27 +1842,27 @@
     "semantic_hash": ""
   },
   "0.docs/content/docs/security/authentication/applications.mdx": {
-    "mtime": 1795888241.287124,
-    "seen": 1795900335.9449873,
+    "mtime": 1795916025.0351355,
+    "seen": 1795916047.4973032,
     "ast_hash": "ae505e261195b9db7a1a2f2ea4e3df82",
     "semantic_hash": ""
   },
   "0.docs/content/docs/security/authentication/flux.mdx": {
-    "mtime": 1795888241.2880116,
-    "seen": 1795900335.9449894,
+    "mtime": 1795916025.03592,
+    "seen": 1795916047.4973059,
     "ast_hash": "f8ea2b54121fcaeeea31b9ae6929dcd8",
     "semantic_hash": ""
   },
   "0.docs/content/docs/security/authentication/groupes.mdx": {
-    "mtime": 1795888241.2877316,
-    "seen": 1795900335.9449904,
-    "ast_hash": "3bb6e4b9cdab6573fceafee4b5bf9195",
+    "mtime": 1795916025.0356786,
+    "seen": 1795916047.497307,
+    "ast_hash": "e5db0c98d4d2dcaef8a169e1702695f3",
     "semantic_hash": ""
   },
   "0.docs/content/docs/security/authentication/kubernetes.mdx": {
-    "mtime": 1795888241.2882154,
-    "seen": 1795900335.9449925,
-    "ast_hash": "298ce584377650ffceb8b0c879606d84",
+    "mtime": 1795916025.0360901,
+    "seen": 1795916047.4973092,
+    "ast_hash": "4c1beadea23540411c25de2c704a573e",
     "semantic_hash": ""
   },
   "0.docs/content/docs/runbooks/durcissement-argocd.mdx": {
@@ -1872,9 +1872,9 @@
     "semantic_hash": ""
   },
   "0.docs/content/docs/security/authentication/argocd.mdx": {
-    "mtime": 1795888241.2887375,
-    "seen": 1795900335.9449885,
-    "ast_hash": "281fd63967a9c6b56c89c0ee84ea94b8",
+    "mtime": 1795916025.036544,
+    "seen": 1795916047.4973047,
+    "ast_hash": "ec90a4b3e86dfd2f0f243b89ebd9956d",
     "semantic_hash": ""
   },
   "2.argo/helm/kubearmor/main/Chart.yaml": {
@@ -2028,8 +2028,8 @@
     "semantic_hash": ""
   },
   "0.docs/content/docs/security/network-flows/kubearmor.mdx": {
-    "mtime": 1795888230.5905414,
-    "seen": 1795900335.9450402,
+    "mtime": 1795916035.7876844,
+    "seen": 1795916047.497359,
     "ast_hash": "791a2605b1781bf5ee91cf1e52b435f3",
     "semantic_hash": ""
   },
@@ -2196,27 +2196,45 @@
     "semantic_hash": ""
   },
   "0.docs/content/docs/rfc/0007-portail-catalogue.md": {
-    "mtime": 1795911891.2351165,
-    "seen": 1795911893.9280608,
+    "mtime": 1795912989.5751173,
+    "seen": 1795916047.496763,
     "ast_hash": "c6aee45fadae64948b196aedd5aec84d",
     "semantic_hash": ""
   },
   "0.docs/content/docs/platform/index.mdx": {
-    "mtime": 1795911119.777938,
-    "seen": 1795911122.7681913,
+    "mtime": 1795912989.5750496,
+    "seen": 1795916047.4964693,
     "ast_hash": "1f8c814d701c5a7f39f40cba7fb1eddb",
     "semantic_hash": ""
   },
   "0.docs/content/docs/rfc/0008-catalogue-etendu-sante.md": {
-    "mtime": 1795911119.7776918,
-    "seen": 1795911122.7684906,
+    "mtime": 1795912989.5752,
+    "seen": 1795916047.4967644,
     "ast_hash": "d1a4a4600f15fcc015d668f3373dd8ec",
     "semantic_hash": ""
   },
   "0.docs/content/docs/rfc/0009-tableau-de-bord.md": {
-    "mtime": 1795911119.7777483,
-    "seen": 1795911122.7684917,
+    "mtime": 1795912989.5752697,
+    "seen": 1795916047.4967654,
     "ast_hash": "dde11bced65dac2940223f40bb69aab7",
+    "semantic_hash": ""
+  },
+  "2.argo/helm/portal/Chart.yaml": {
+    "mtime": 1795915961.9721553,
+    "seen": 1795916047.4934025,
+    "ast_hash": "b6c8a1c7bcdf3e966319c0f63c695c35",
+    "semantic_hash": ""
+  },
+  "2.argo/helm/portal/values.yaml": {
+    "mtime": 1795915969.6708906,
+    "seen": 1795916047.4934042,
+    "ast_hash": "86c58f3dad98c35526a3854c0f22b791",
+    "semantic_hash": ""
+  },
+  "0.docs/content/docs/security/network-flows/portal.mdx": {
+    "mtime": 1795916035.7881434,
+    "seen": 1795916047.4973624,
+    "ast_hash": "59bee35022600fd266c192209ec27755",
     "semantic_hash": ""
   },
   "0.docs/yarn.lock": {

@@ -622,6 +622,9 @@ operator:
   #   cargo  batleforc                -> that crate name only: crate names
   #                                      have no `/`, so a cargo claim is an
   #                                      exact name, one entry per crate
+  # `catalogComponent: team-<team>.<project>` on an entry labels its CR
+  # catalog.weebo.io/component: the catalog operator (weebo-portail RFC 0007
+  # phase 4) shows it as a facet of that project. Absent: no label.
   namespaceClaims:
     - name: npm-batleforc
       registry: npm

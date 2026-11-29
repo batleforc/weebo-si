@@ -28,3 +28,4 @@ configMapGenerator:
       - ./terra-map/forgejo.tf
       - ./terra-map/mail.tf
       - ./terra-map/weebo-openbao.tf
+      - ./terra-map/portal.tf

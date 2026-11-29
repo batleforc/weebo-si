@@ -5,6 +5,9 @@ kind: Application
 metadata:
   name: che
   namespace: argocd
+  labels:
+    # A platform brick every user sees in the portal's catalog (RFC 0007 §4.2).
+    catalog.weebo.io/visibility: public
   annotations:
     # Only commits under these paths regenerate the manifests: the chart and
     # its file:// dependency. A new path outside the chart must be added here.
