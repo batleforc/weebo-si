@@ -325,6 +325,16 @@ g, weebo_admin, role:readonly`),
 						a["inject-certs"] = pulumi.String("enabled")
 						return a
 					}(),
+					// inject-certs replaces /etc/ssl/certs with the bundle alone
+					// (main-ca.crt: the public CAs and weebo.poc's). git looks
+					// for ca-certificates.crt there and, without this, fails on
+					// EVERY https repository, the platform's own included.
+					"env": pulumi.Array{
+						pulumi.Map{
+							"name":  pulumi.String("GIT_SSL_CAINFO"),
+							"value": pulumi.String("/etc/ssl/certs/main-ca.crt"),
+						},
+					},
 				},
 				"applicationSet": pulumi.Map{
 					"podAnnotations": otelScrapeAnnotations("8080"),
