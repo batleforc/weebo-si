@@ -16,7 +16,7 @@ chart:
   name: weebo-portail
   repoURL: oci://ghcr.io/batleforc/charts/weebo-portail
   # renovate: datasource=docker depName=ghcr.io/batleforc/charts/weebo-portail
-  version: 0.1.0
+  version: 0.1.1
 
 # The chart's values contract (its values.yaml), handed over as is. Only what
 # differs from its defaults, or what this wrapper must agree with, is here.
