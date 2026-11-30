@@ -112,8 +112,8 @@ Projet `default` : Verrouillé (`2.argo/app`, `lockDefaultProject: true`) : aucu
 | `monitoring` | `https://open-telemetry.github.io/opentelemetry-helm-charts`<br/>`https://github.com/batleforc/weebo-si-hardening`<br/>ce dépôt | `argocd`, `monitoring`, `obi` | `Namespace`, `ClusterRole`, `ClusterRoleBinding`, `ClusterSecretStore`, `ClusterExternalSecret` | tous | `clickstack`<br/>`clickstack-preauth`<br/>`monitoring`<br/>`obi`<br/>`otel-cluster`<br/>`otel-node` | `app of apps` |
 | `portal` | `oci://ghcr.io/batleforc/charts/weebo-portail`<br/>ce dépôt | `argocd`, `portal`, `catalog-public`, `catalog-unclaimed`, `catalog-platform` | `Namespace`, `CustomResourceDefinition`, `ClusterRole`, `ClusterRoleBinding`, `ValidatingAdmissionPolicy`, `ValidatingAdmissionPolicyBinding` | tous | `portal`<br/>`weebo-portail` | `app of apps` |
 | `security` | `https://kubearmor.github.io/charts`<br/>ce dépôt | `argocd`, `kubearmor` | `Namespace`, `ClusterRole`, `ClusterRoleBinding`, `MutatingWebhookConfiguration`, `ValidatingWebhookConfiguration`, `CustomResourceDefinition`, `KubeArmorPolicy` | tous | `kubearmor`<br/>`kubearmor-app`<br/>`kubearmor-operator` | `app of apps` |
-| `team-mobile` | `https://git.weebo.poc/mobile/platform.git` | `team-mobile` | aucun | `Component`, `WeeboSiProject` | `team-mobile` | `catalog-teams` |
-| `team-weebo` | `https://git.weebo.poc/weebo/platform.git` | `team-weebo` | aucun | `Component`, `WeeboSiProject` | `team-weebo` | `catalog-teams` |
+| `team-mobile` | `https://git.weebo.poc/mobile/platform.git` | `team-mobile` | aucun | `Component`, `WeeboSiProject`, `ForgejoRepository` | `team-mobile` | `catalog-teams` |
+| `team-weebo` | `https://git.weebo.poc/weebo/platform.git` | `team-weebo` | aucun | `Component`, `WeeboSiProject`, `ForgejoRepository` | `team-weebo` | `catalog-teams` |
 
 ## Rôles de projet
 

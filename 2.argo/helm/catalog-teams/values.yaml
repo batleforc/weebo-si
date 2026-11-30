@@ -35,7 +35,7 @@ forgejoOrganizations:
 # an organization or a template outside these lists is refused at admission,
 # whatever wrote the object. Needs weebo-portail >= 0.3.0 for the offer.
 forgejoRepositories:
-  enabled: false
+  enabled: true
   # Most ForgejoRepositories a team may declare.
   quota: 20
   templates: [weebo-templates/project]

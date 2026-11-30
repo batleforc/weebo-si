@@ -16,7 +16,7 @@ chart:
   name: weebo-portail
   repoURL: oci://ghcr.io/batleforc/charts/weebo-portail
   # renovate: datasource=docker depName=ghcr.io/batleforc/charts/weebo-portail
-  version: 0.2.0
+  version: 0.3.0
 
 # The chart's values contract (its values.yaml), handed over as is. Only what
 # differs from its defaults, or what this wrapper must agree with, is here.
@@ -27,6 +27,13 @@ weeboPortail:
     unclaimedNamespace: catalog-unclaimed
     # "Tout utilisateur" (RFC 0007, decision V1): everyone signed in by Dex.
     publicReadersGroup: "labsso:weebo_user"
+    # The operator's pass, every minute instead of the chart's ten: a
+    # declaration merged into a team repository shows in the portal within
+    # the minute that follows Argo CD's sync. A pass only lists cluster
+    # objects; each forge is still read at its own pollSeconds, and a newly
+    # declared repository at once. The « catalogue périmé » banner shows
+    # after three missed passes, so after three minutes.
+    resyncSeconds: 60
     # RFC 0008 §4.2, §6.2: the Build of a global brick (no owner label) is
     # written in platformNamespace, read by platformOwnerGroup alone, and
     # only for an Application of one of platformAppProjects (admin-only
@@ -163,6 +170,26 @@ weeboPortail:
           - { path: "spec.locations[0].forge", label: "Forge", type: enum, values: [forgejo, github, gitlab], default: forgejo }
           - { path: "spec.locations[0].slug", label: "Dépôt", type: slug, required: true }
           - { path: spec.visibility, label: "Visibilité", type: enum, values: [Team, Public], default: Team }
+      # weebo-portail RFC 0011: a repository from a template, in an
+      # organization of the chosen team (`<team>` or `<team>-…`), private and
+      # with the template's branch protections by default. Open for a team
+      # once forgejoRepositories of 2.argo/helm/catalog-teams is on; the
+      # same organizations and templates are enforced there, by weebo-forgejo.
+      # `values` of « Modèle »: the templates of 3.git-template.
+      # Rollback: remove this offer BEFORE going back to a chart < 0.3.0,
+      # whose operator does not start on a `bool` field.
+      - id: forgejo-repository
+        title: "Créer un dépôt"
+        kind: { group: forgejo.weebo.io, version: v1alpha1, kind: ForgejoRepository }
+        policy: { group: forgejo.weebo.io, version: v1alpha1, kind: ForgejoNamespacePolicy }
+        file: "selfservice-repository-{name}.yaml"
+        fields:
+          - { path: metadata.name, label: "Nom", type: dns-label, required: true }
+          - { path: spec.name, label: "Nom du dépôt", type: dns-label, same_as: metadata.name }
+          - { path: spec.organizationRef.remoteName, label: "Organisation", type: dns-label, required: true, names: ["{team}", "{team}-*"] }
+          - { path: spec.fromTemplate.repository, label: "Modèle", type: enum, values: [weebo-templates/project], default: weebo-templates/project }
+          - { path: spec.fromTemplate.protectedBranches, label: "Protections du modèle", type: bool, default: "true" }
+          - { path: spec.private, label: "Privé", type: bool, default: "true" }
   portal:
     publicUrl: https://portal.weebo.poc
     # weebo-portail RFC 0009: « Mes workspaces » as the home page. Checked
