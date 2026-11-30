@@ -1,0 +1,15 @@
+# Ce que le portail lit pour afficher le projet. `owner` doit être le nom de
+# la team qui le déclare : il vaut ici l'organisation du dépôt, à corriger si
+# elle n'est pas celle de la team (une organisation `<team>-…`).
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: ${REPO_NAME_KEBAB}
+  description: ${REPO_DESCRIPTION}
+  links:
+    - url: ${REPO_HTTPS_URL}
+      title: Dépôt
+spec:
+  type: service
+  lifecycle: experimental
+  owner: ${REPO_OWNER}

@@ -27,6 +27,19 @@ forgejoOrganizations:
   # Most ForgejoOrganizations a team may declare.
   quota: 5
 
+# weebo-portail RFC 0011: a team creates repositories from the portal's
+# Self-service tab, in its organizations (`<team>` and `<team>-…`), from one
+# of `templates` (Forgejo `owner/name`, the dépôts of 3.git-template pushed
+# by 2.argo/helm/forgejo). Off: nothing is rendered. On, per team: the kind
+# in its AppProject, a quota, and the policy rule weebo-forgejo enforces --
+# an organization or a template outside these lists is refused at admission,
+# whatever wrote the object. Needs weebo-portail >= 0.3.0 for the offer.
+forgejoRepositories:
+  enabled: false
+  # Most ForgejoRepositories a team may declare.
+  quota: 20
+  templates: [weebo-templates/project]
+
 # The teams that declare projects (RFC 0007 §6.4, decisions Q39 and O9).
 # Each team's name must be the name of its WeeboSiTeam
 # (2.argo/helm/che/hardening, teams.<name>): the operator gives read rights to

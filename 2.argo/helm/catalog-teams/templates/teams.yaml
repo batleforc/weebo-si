@@ -54,6 +54,9 @@ spec:
     {{- if $.Values.forgejoOrganizations.enabled }}
     count/forgejoorganizations.forgejo.weebo.io: {{ $.Values.forgejoOrganizations.quota | quote }}
     {{- end }}
+    {{- if $.Values.forgejoRepositories.enabled }}
+    count/forgejorepositories.forgejo.weebo.io: {{ $.Values.forgejoRepositories.quota | quote }}
+    {{- end }}
 ---
 apiVersion: argoproj.io/v1alpha1
 kind: AppProject
@@ -76,6 +79,10 @@ spec:
     {{- if $.Values.forgejoOrganizations.enabled }}
     - group: forgejo.weebo.io
       kind: ForgejoOrganization
+    {{- end }}
+    {{- if $.Values.forgejoRepositories.enabled }}
+    - group: forgejo.weebo.io
+      kind: ForgejoRepository
     {{- end }}
 ---
 apiVersion: argoproj.io/v1alpha1

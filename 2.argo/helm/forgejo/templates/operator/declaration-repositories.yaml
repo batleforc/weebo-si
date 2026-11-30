@@ -35,6 +35,9 @@ spec:
   name: {{ $team }}
   description: "Declares the projects of the team {{ $team }}"
   permission: write
+  # Every repository of the organization, the ones the team creates from
+  # the portal included (weebo-portail RFC 0011, decision 4).
+  includesAllRepositories: true
   membersPolicy: External
 ---
 # Who reads a private declaration repository besides the team: Argo CD

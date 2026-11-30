@@ -344,6 +344,25 @@ operator:
   # member, who cannot approve their own pull request; raise it to 1 with
   # the second member. A direct push stays refused either way.
   declarationApprovals: 0
+  # Repository templates (weebo-portail RFC 0011): each name is a folder of
+  # 3.git-template/ in this repository and becomes the public template
+  # repository `<organization>/<name>`. templates/operator/templates.yaml
+  # creates the organization, the repositories, and a bot whose token only
+  # writes there; the CronJob template-sync clones this repository and
+  # pushes each folder to its repository's `main` when it changed. Nobody
+  # else pushes there: a template changes through a commit here.
+  # Keep `names` in step with forgejoRepositories.templates of
+  # 2.argo/helm/catalog-teams and the offer of 2.argo/helm/portal.
+  templates:
+    enabled: true
+    organization: weebo-templates
+    names: [project]
+    bot: template-sync
+    schedule: "*/15 * * * *"
+    image:
+      repository: docker.io/alpine/git
+      # renovate: datasource=docker depName=docker.io/alpine/git
+      tag: "v2.52.0"
   # Private by default: the declarations say what a team runs. Besides the
   # team, two bots read them through the team `platform-readers` of each
   # organization: Argo CD's (`declarationReader`, created here, its token in

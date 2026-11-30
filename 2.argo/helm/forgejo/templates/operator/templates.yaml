@@ -1,0 +1,198 @@
+{{- $o := .Values.operator -}}
+{{- $t := $o.templates -}}
+{{- if and .Values.forgejo.enabled $o.enabled $t.enabled -}}
+---
+# Repository templates (weebo-portail RFC 0011, values operator.templates):
+# the organization that holds them. Owned by the operator's admin account.
+apiVersion: forgejo.weebo.io/v1alpha1
+kind: ForgejoOrganization
+metadata:
+  name: {{ $t.organization }}
+  namespace: {{ .Release.Namespace }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "5"
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  name: {{ $t.organization }}
+  fullName: "Modèles de dépôt"
+  visibility: public
+---
+# The only account that pushes a template: a bot that sees nothing but this
+# organization's repositories, through the team below.
+apiVersion: forgejo.weebo.io/v1alpha1
+kind: ForgejoUser
+metadata:
+  name: {{ $t.bot }}
+  namespace: {{ .Release.Namespace }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "5"
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  username: {{ $t.bot }}
+  email: {{ printf "%s@weebo.internal" $t.bot | quote }}
+  fullName: "Template sync"
+  bot: true
+  restricted: true
+  maxRepoCreation: 0
+  allowCreateOrganization: false
+  visibility: private
+  deletionPolicy: Delete
+---
+apiVersion: forgejo.weebo.io/v1alpha1
+kind: ForgejoTeam
+metadata:
+  name: {{ $t.organization }}-sync
+  namespace: {{ .Release.Namespace }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "6"
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  organizationRef:
+    name: {{ $t.organization }}
+  name: sync
+  description: "Pushes the templates from weebo-si"
+  permission: write
+  includesAllRepositories: true
+  memberRefs:
+    - name: {{ $t.bot }}
+---
+# The Secret `{{ $t.bot }}` next to it (the instance's default kubernetes
+# target: FORGEJO_TOKEN, FORGEJO_USERNAME, FORGEJO_URL), read by the CronJob.
+apiVersion: forgejo.weebo.io/v1alpha1
+kind: ForgejoAccessToken
+metadata:
+  name: {{ $t.bot }}
+  namespace: {{ .Release.Namespace }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "6"
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  userRef:
+    name: {{ $t.bot }}
+  scopes: ["write:repository"]
+  secretTargets:
+    - backend: kubernetes
+      name: {{ $t.bot }}
+{{- range $name := $t.names }}
+---
+# The template `{{ $name }}`: the content of 3.git-template/{{ $name }}/, public so
+# that any team's repository can be generated from it. `main` takes pushes
+# from the bot alone.
+apiVersion: forgejo.weebo.io/v1alpha1
+kind: ForgejoRepository
+metadata:
+  name: template-{{ $name }}
+  namespace: {{ $.Release.Namespace }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "7"
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  organizationRef:
+    name: {{ $t.organization }}
+  name: {{ $name }}
+  description: "Modèle de dépôt, poussé depuis weebo-si (3.git-template/{{ $name }})"
+  private: false
+  isTemplate: true
+  defaultBranch: main
+  init:
+    autoInit: true
+  branchProtections:
+    - ruleName: main
+      enablePush: true
+      pushWhitelistUsernames: [{{ $t.bot | quote }}]
+{{- end }}
+---
+# Pushes each folder of 3.git-template listed in operator.templates.names to
+# its template repository, when it differs. Reads this repository without
+# credentials; reaches Forgejo by its Service, in this namespace.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: template-sync
+  namespace: {{ .Release.Namespace }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "8"
+spec:
+  schedule: {{ $t.schedule | quote }}
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 2
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      activeDeadlineSeconds: 300
+      template:
+        spec:
+          automountServiceAccountToken: false
+          restartPolicy: Never
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 65532
+            runAsGroup: 65532
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: sync
+              image: "{{ $t.image.repository }}:{{ $t.image.tag }}"
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: ["ALL"]
+              env:
+                - name: HOME
+                  value: /work
+                - name: SOURCE
+                  value: {{ .Values.repo | quote }}
+                - name: BRANCH
+                  value: {{ .Values.branch | quote }}
+                - name: TARGET
+                  value: "http://forgejo-http.{{ .Release.Namespace }}.svc:3000/{{ $t.organization }}"
+                - name: TEMPLATES
+                  value: {{ join " " $t.names | quote }}
+                - name: FORGEJO_USERNAME
+                  valueFrom:
+                    secretKeyRef: { name: {{ $t.bot }}, key: FORGEJO_USERNAME }
+                - name: FORGEJO_TOKEN
+                  valueFrom:
+                    secretKeyRef: { name: {{ $t.bot }}, key: FORGEJO_TOKEN }
+              command: ["/bin/sh", "-c"]
+              args:
+                - |
+                  set -eu
+                  cd /work
+                  # The token goes through a credential helper that reads the
+                  # environment: never in a URL nor written to a file.
+                  git config --global credential.helper '!f() { echo "username=$FORGEJO_USERNAME"; echo "password=$FORGEJO_TOKEN"; }; f'
+                  git config --global user.name "template-sync"
+                  git config --global user.email "template-sync@weebo.internal"
+                  git clone --quiet --depth 1 --branch "$BRANCH" "$SOURCE" source
+                  commit=$(git -C source rev-parse --short HEAD)
+                  failed=0
+                  for name in $TEMPLATES; do
+                    if [ ! -d "source/3.git-template/$name" ]; then
+                      echo "3.git-template/$name: no such folder" >&2
+                      failed=1
+                      continue
+                    fi
+                    rm -rf target
+                    git clone --quiet --depth 1 --branch main "$TARGET/$name.git" target
+                    find target -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
+                    cp -a "source/3.git-template/$name/." target/
+                    git -C target add -A
+                    if git -C target diff --cached --quiet; then
+                      echo "$name: unchanged"
+                    else
+                      git -C target commit --quiet -m "sync from weebo-si $commit"
+                      git -C target push --quiet origin HEAD:main
+                      echo "$name: pushed (weebo-si $commit)"
+                    fi
+                  done
+                  exit "$failed"
+              volumeMounts:
+                - { name: work, mountPath: /work }
+          volumes:
+            - name: work
+              emptyDir:
+                sizeLimit: 256Mi
+{{- end -}}

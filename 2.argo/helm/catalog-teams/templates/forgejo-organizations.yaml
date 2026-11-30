@@ -11,8 +11,15 @@ written by hand:
 - per member, a ForgejoUser in team-<team>, observed;
 - a Role and RoleBinding: the members list the team's ForgejoUsers (how the
   portal, with their token, finds the owner to set).
+
+weebo-portail RFC 0011, only with forgejoRepositories.enabled, in the same
+policy (one object for all the catalog teams): team-<a> may declare
+repositories in the organizations `<a>` and `<a>-*`, from one of
+forgejoRepositories.templates; and the same Deny of the teams it prefixes.
 */ -}}
-{{- if .Values.forgejoOrganizations.enabled }}
+{{- $orgs := .Values.forgejoOrganizations.enabled }}
+{{- $repos := .Values.forgejoRepositories.enabled }}
+{{- if or $orgs $repos }}
 ---
 apiVersion: forgejo.weebo.io/v1alpha1
 kind: ForgejoNamespacePolicy
@@ -24,6 +31,16 @@ spec:
   rules:
     {{- range $team, $t := .Values.teams }}
     {{- $ns := printf "team-%s" $team }}
+    {{- if $repos }}
+    - effect: Allow
+      namespaces: [{{ $ns | quote }}]
+      allowedKinds: [ForgejoRepository]
+      allowedOrganizations: [{{ $team | quote }}, {{ printf "%s-*" $team | quote }}]
+      allowedTemplates: {{ $.Values.forgejoRepositories.templates | toJson }}
+      # Nobody: a repository under a user's account (`userRef`) is refused.
+      allowedUsers: []
+    {{- end }}
+    {{- if $orgs }}
     - effect: Allow
       namespaces: [{{ $ns | quote }}]
       allowedKinds: [ForgejoOrganization]
@@ -34,15 +51,18 @@ spec:
       namespaces: [{{ $ns | quote }}]
       allowedKinds: [ForgejoUser]
       allowedUsers: {{ keys ($t.members | default dict) | sortAlpha | toJson }}
+    {{- end }}
     {{- range $other, $_ := $.Values.teams }}
     {{- if hasPrefix (printf "%s-" $team) $other }}
     - effect: Deny
       namespaces: [{{ $ns | quote }}]
-      allowedKinds: [ForgejoOrganization]
+      allowedKinds: {{ compact (list (ternary "ForgejoOrganization" "" $orgs) (ternary "ForgejoRepository" "" $repos)) | toJson }}
       allowedOrganizations: [{{ $other | quote }}, {{ printf "%s-*" $other | quote }}]
     {{- end }}
     {{- end }}
     {{- end }}
+{{- end }}
+{{- if $orgs }}
 {{- range $team, $t := .Values.teams }}
 {{- $ns := printf "team-%s" $team }}
 {{- range $member, $_ := $t.members | default dict }}
