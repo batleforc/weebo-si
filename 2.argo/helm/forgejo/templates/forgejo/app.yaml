@@ -270,6 +270,15 @@ spec:
             # restarts the pod, and memory sessions would sign everyone out.
             session:
               PROVIDER: db
+            {{- with .Values.operator.declarationWebhook }}
+            {{- if .enabled }}
+            # Forgejo refuses a webhook to a private address unless its
+            # host is listed: the declaration repositories tell Argo CD of
+            # each push (templates/operator/declaration-repositories.yaml).
+            webhook:
+              ALLOWED_HOST_LIST: {{ printf "external,%s" .host | quote }}
+            {{- end }}
+            {{- end }}
             {{- if $f.oidc.enabled }}
             service:
               ALLOW_ONLY_EXTERNAL_REGISTRATION: {{ $f.oidc.externalRegistrationOnly }}

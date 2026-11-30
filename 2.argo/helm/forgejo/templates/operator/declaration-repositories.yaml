@@ -95,6 +95,27 @@ spec:
       enablePush: false
       mergeWhitelistTeams: [{{ $team | quote }}]
       requiredApprovals: {{ $o.declarationApprovals }}
+{{- if $o.declarationWebhook.enabled }}
+---
+# Tells Argo CD of each push to `main`: the Application team-{{ $team }} syncs
+# at once. `gitea`: the payload and headers Argo CD's webhook reads.
+apiVersion: forgejo.weebo.io/v1alpha1
+kind: ForgejoWebhook
+metadata:
+  name: {{ $team }}-platform-argocd
+  namespace: {{ $.Release.Namespace }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "8"
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  repositoryRef:
+    name: {{ $team }}-platform
+  type: gitea
+  url: "https://{{ $o.declarationWebhook.host }}/api/webhook"
+  contentType: json
+  events: [push]
+  branchFilter: main
+{{- end }}
 {{- end }}
 {{- if $o.declarationTeams }}
 ---

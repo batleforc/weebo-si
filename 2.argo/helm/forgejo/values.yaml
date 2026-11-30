@@ -344,6 +344,15 @@ operator:
   # member, who cannot approve their own pull request; raise it to 1 with
   # the second member. A direct push stays refused either way.
   declarationApprovals: 0
+  # A push to a declaration repository's `main` calls Argo CD's webhook, so
+  # the team's Application syncs at once instead of at Argo CD's next poll
+  # (3 minutes). Argo CD only refreshes the Applications of the repository
+  # the payload names; the call carries no secret (Argo CD's is laid by
+  # 1.pulu-conf, none is set). `host` is also added to Forgejo's webhook
+  # ALLOWED_HOST_LIST, which refuses private addresses by default.
+  declarationWebhook:
+    enabled: true
+    host: argo.weebo.poc
   # Repository templates (weebo-portail RFC 0011): each name is a folder of
   # 3.git-template/ in this repository and becomes the public template
   # repository `<organization>/<name>`. templates/operator/templates.yaml
