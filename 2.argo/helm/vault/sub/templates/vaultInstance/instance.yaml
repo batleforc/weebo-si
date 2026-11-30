@@ -146,6 +146,23 @@ spec:
           path "pki/*" { capabilities = ["read", "list"] }
       - name: allow_pki
         rules: path "pki_int/*" { capabilities = ["create", "read", "update", "delete", "list"] }
+      # What the terraform Job of 2.terra/vault manages, and nothing else in
+      # OpenBao: policies, the roles of the kubernetes auth, the mv and
+      # pki_int mounts, the secrets under mv/ and the PKI. Laid down here and
+      # not by terraform, so that the Job can log in on a new cluster. It
+      # writes policies, so it is still the root of trust; what changes is
+      # that its token lasts an hour and has a name in the audit log.
+      - name: terraform
+        rules: |
+          path "sys/policies/acl/*" { capabilities = ["create", "read", "update", "delete", "list"] }
+          path "sys/policy/*" { capabilities = ["create", "read", "update", "delete", "list"] }
+          path "sys/auth" { capabilities = ["read"] }
+          path "auth/kubernetes/role/*" { capabilities = ["create", "read", "update", "delete", "list"] }
+          path "sys/mounts" { capabilities = ["read"] }
+          path "sys/mounts/*" { capabilities = ["create", "read", "update", "delete"] }
+          path "mv/*" { capabilities = ["create", "read", "update", "patch", "delete", "list"] }
+          path "pki_int/*" { capabilities = ["create", "read", "update", "delete", "list"] }
+          path "pki/*" { capabilities = ["create", "read", "update", "list"] }
     auth:
       - type: kubernetes
         roles:
@@ -158,6 +175,11 @@ spec:
             bound_service_account_names: ["cert-manager", "vault-issuer"]
             bound_service_account_namespaces: ["cert-manager"]
             policies: allow_pki
+            ttl: 1h
+          - name: terraform
+            bound_service_account_names: ["terra-job-vault"]
+            bound_service_account_namespaces: ["vault"]
+            policies: terraform
             ttl: 1h
 
     secrets:
