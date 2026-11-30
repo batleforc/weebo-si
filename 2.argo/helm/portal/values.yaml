@@ -16,7 +16,8 @@ chart:
   name: weebo-portail
   repoURL: oci://ghcr.io/batleforc/charts/weebo-portail
   # renovate: datasource=docker depName=ghcr.io/batleforc/charts/weebo-portail
-  version: 0.3.0
+  # 0.4.0 is the first with `selfService.paths` (weebo-portail RFC 0012).
+  version: 0.4.0
 
 # The chart's values contract (its values.yaml), handed over as is. Only what
 # differs from its defaults, or what this wrapper must agree with, is here.
@@ -190,6 +191,35 @@ weeboPortail:
           - { path: spec.fromTemplate.repository, label: "Modèle", type: enum, values: [weebo-templates/project], default: weebo-templates/project }
           - { path: spec.fromTemplate.protectedBranches, label: "Protections du modèle", type: bool, default: "true" }
           - { path: spec.private, label: "Privé", type: bool, default: "true" }
+    # weebo-portail RFC 0012: « Nouveau projet » chains the two offers
+    # above in one form and one pull request (one commit, two files). It
+    # only pre-fills: each step goes through its offer's render and checks,
+    # and an offer field left out takes the offer's default (private, the
+    # template's protections). The organization is the team's own: the
+    # template's catalog-info.yaml sets `owner` to it.
+    # Needs `includesAllRepositories` on the platform-readers team
+    # (2.argo/helm/forgejo, declaration-repositories.yaml): without it the
+    # catalog operator never reads the new repository.
+    # The link's form (Che factory URL) is NOT checked on the cluster yet
+    # (RFC 0012 phase 4); a team without Che workspaces gets a useless link.
+    # Rollback: remove `paths` BEFORE going back to a chart < 0.4.0, whose
+    # portal does not start on a configuration that holds it.
+    paths:
+      - id: nouveau-projet
+        title: "Nouveau projet"
+        fields:
+          - { id: name, label: "Nom", type: dns-label, required: true }
+        steps:
+          - offer: forgejo-repository
+            values:
+              metadata.name: "{name}"
+              spec.organizationRef.remoteName: "{team}"
+          - offer: component
+            values:
+              metadata.name: "{name}"
+              "spec.locations[0].slug": "{team}/{name}"
+        links:
+          - { label: "Ouvrir dans Che", url: "https://cde.dev.weebo.poc/#https://git.weebo.poc/{team}/{name}" }
   portal:
     publicUrl: https://portal.weebo.poc
     # weebo-portail RFC 0009: « Mes workspaces » as the home page. Checked

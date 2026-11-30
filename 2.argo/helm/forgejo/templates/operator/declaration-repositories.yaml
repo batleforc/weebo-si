@@ -57,6 +57,11 @@ spec:
   name: platform-readers
   description: "Reads the declarations: Argo CD and the platform portal"
   permission: read
+  # Every repository of the organization, read only: the catalog operator
+  # must read the catalog-info.yaml of a project repository the team just
+  # created from the portal (weebo-portail RFC 0012, decision 6). Both bots
+  # therefore read every repository of the team's organization.
+  includesAllRepositories: true
   memberRefs:
     - name: {{ $o.declarationReader.username }}
     {{- range $o.declarationReader.others }}

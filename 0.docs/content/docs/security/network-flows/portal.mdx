@@ -5,7 +5,7 @@ description: "Les flux autorisés par les politiques réseau de portal"
 
 {/* Généré par `task docs:netflow` (0.task/scripts/netflow.py). Ne pas éditer à la main. */}
 
-Les flux que les politiques de l'application Argo CD `portal` autorisent. Namespaces : `portal`.
+Les flux que les politiques de l'application Argo CD `portal` autorisent. Namespaces : `catalog-platform`, `catalog-public`, `catalog-unclaimed`, `portal`.
 
 ## Légende
 
@@ -57,4 +57,7 @@ flowchart LR
 
 | Namespace | Politique | Type | État | Chart |
 |---|---|---|---|---|
+| catalog-platform | `default-deny` | Kubernetes | déployée | `2.argo/helm/portal` |
+| catalog-public | `default-deny` | Kubernetes | déployée | `2.argo/helm/portal` |
+| catalog-unclaimed | `default-deny` | Kubernetes | déployée | `2.argo/helm/portal` |
 

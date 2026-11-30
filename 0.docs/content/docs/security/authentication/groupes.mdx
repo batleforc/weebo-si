@@ -95,7 +95,7 @@ Chaque endroit du rendu (et de la configuration Pulumi d'Argo CD) qui nomme un g
 | `weebo_moderator` | `batlehub` | `batlehub/BatleHubLocalInstance/main` | `spec.config.auth[0].role_mappings.weebo_moderator` |
 | `weebo_moderator` | `portal` | `portal/Application/weebo-portail` | `spec.source.helm.valuesObject.catalog.platformOwnerGroup` |
 | `weebo_moderator` | `auth` | `auth/AuthentikScopeMapping/rustfs-policies` | `spec.expression` |
-| `weebo_admin` | `app of apps` | `development/ClusterRoleBinding/weebo-admin-crb` | `subjects[0].name` |
+| `weebo_admin` | `app of apps` | `argocd/ClusterRoleBinding/weebo-admin-crb` | `subjects[0].name` |
 | `weebo_admin` | `angos` | `angos/AngosLocalInstance/registry` | `spec.global.access.jobs[0]` |
 | `weebo_admin` | `angos` | `angos/AngosLocalInstance/registry` | `spec.global.access.admin[0]` |
 | `weebo_admin` | `angos` | `angos/AngosRepository/weebo` | `spec.access.delete[0]` |

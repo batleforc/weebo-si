@@ -1,0 +1,9 @@
+# L'environnement de développement du projet dans Eclipse Che : l'image de
+# base Weebo (mise, sans root). Ajoutez vos outils dans mise.toml et vos
+# services en sidecars ici.
+schemaVersion: 2.3.0
+metadata:
+  name: ${REPO_NAME_KEBAB}
+
+parent:
+  uri: "https://raw.githubusercontent.com/batleforc/WeeboDevImage/refs/heads/main/che-min-mise/devfile.yaml"

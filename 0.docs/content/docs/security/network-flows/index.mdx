@@ -30,6 +30,7 @@ Le hook `pre-commit` (cog.toml) la lance dès qu'un commit touche `2.argo/helm`,
 - [angos](/docs/security/network-flows/angos)
 - [auth](/docs/security/network-flows/auth)
 - [batlehub](/docs/security/network-flows/batlehub)
+- [catalog-teams](/docs/security/network-flows/catalog-teams)
 - [che](/docs/security/network-flows/che)
 - [database](/docs/security/network-flows/database)
 - [forgejo](/docs/security/network-flows/forgejo)
@@ -328,6 +329,9 @@ flowchart LR
 | angos-node | `angos-node-ingress` | Cilium | déployée | `2.argo/helm/angos` |
 | auth | `auth-ingress` | Cilium | déployée | `2.argo/helm/auth/sub` |
 | batlehub | `batlehub-ingress` | Cilium | déployée | `2.argo/helm/batlehub` |
+| catalog-platform | `default-deny` | Kubernetes | déployée | `2.argo/helm/portal` |
+| catalog-public | `default-deny` | Kubernetes | déployée | `2.argo/helm/portal` |
+| catalog-unclaimed | `default-deny` | Kubernetes | déployée | `2.argo/helm/portal` |
 | cert-manager | `cert-manager-ingress` | Cilium | déployée | `2.argo/helm/ingress/sub` |
 | database | `database-ingress` | Cilium | déployée | `2.argo/helm/database/sub` |
 | devworkspace-controller | `devworkspace-controller-ingress` | Cilium | déployée | `2.argo/helm/che/sub` |
@@ -344,6 +348,8 @@ flowchart LR
 | netbird | `netbird-ingress` | Cilium | déployée | `2.helm/netbird-exit-node` |
 | obi | `obi-ingress` | Cilium | déployée | `2.argo/helm/monitoring` |
 | s3 | `s3-ingress` | Cilium | déployée | `2.argo/helm/database/sub` |
+| team-mobile | `default-deny` | Kubernetes | déployée | `2.argo/helm/catalog-teams` |
+| team-weebo | `default-deny` | Kubernetes | déployée | `2.argo/helm/catalog-teams` |
 | traefik | `traefik-ingress` | Cilium | déployée | `2.argo/helm/ingress/sub` |
 | vault | `openbao-ingress` | Cilium | déployée | `2.argo/helm/vault/sub` |
 | vault-infra | `vault-infra-ingress` | Cilium | déployée | `2.argo/helm/vault/sub` |
