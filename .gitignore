@@ -251,3 +251,7 @@ octodoctor-output/
 
 # Preuves locales de 0.task/scripts/hardening-validate.sh
 .hardening-runs/
+
+## Notes de travail locales
+
+/todo.md

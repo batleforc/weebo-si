@@ -82,6 +82,39 @@
       // Empty template => fall back to each datasource's own default versioning.
       versioningTemplate: '{{#if versioning}}{{{versioning}}}{{/if}}',
     },
+    // The versions the Pulumi stacks install. Matched by key, without a
+    // `# renovate:` comment: `pulumi config set` rewrites these files and
+    // drops comments. talosInstallVersion is left out on purpose -- it is the
+    // image a reinstall starts from, not the version the node runs.
+    {
+      customType: 'regex',
+      managerFilePatterns: ['1.pulu-init/Pulumi.dev.yaml'],
+      matchStrings: ['0\\.pulumi:talosVersion:\\s*(?<currentValue>\\S+)'],
+      depNameTemplate: 'siderolabs/talos',
+      datasourceTemplate: 'github-releases',
+    },
+    {
+      customType: 'regex',
+      managerFilePatterns: ['1.pulu-init/Pulumi.dev.yaml'],
+      matchStrings: ['0\\.pulumi:kubeVersion:\\s*(?<currentValue>\\S+)'],
+      depNameTemplate: 'kubernetes/kubernetes',
+      datasourceTemplate: 'github-releases',
+    },
+    {
+      customType: 'regex',
+      managerFilePatterns: ['1.pulu-init/Pulumi.dev.yaml'],
+      matchStrings: ['0\\.pulumi:ciliumVersion:\\s*(?<currentValue>\\S+)'],
+      depNameTemplate: 'cilium/cilium',
+      datasourceTemplate: 'github-releases',
+    },
+    {
+      customType: 'regex',
+      managerFilePatterns: ['1.pulu-conf/Pulumi.dev.yaml'],
+      matchStrings: ['0\\.pulumi-conf:argoAppsVersion:\\s*(?<currentValue>\\S+)'],
+      depNameTemplate: 'argo-cd',
+      datasourceTemplate: 'helm',
+      registryUrlTemplate: 'https://argoproj.github.io/argo-helm',
+    },
   ],
 
   packageRules: [
@@ -127,6 +160,11 @@
       prBodyNotes: [
         'Before merging, in `2.argo/helm/angos/values.yaml`: set `operator.instance.approvedUpgrade` to the new tag (unless the weebo-angos operator now lists it as tested), and `angos.kubeOidc.credentialProvider.sha256.amd64` to the hash of `angos-credential-provider-linux-amd64` from the release, after `cosign verify-blob` against its `.cosign.bundle`.',
       ],
+    },
+    {
+      description: 'Talos, Kubernetes, Cilium and the Argo CD chart are applied by hand with `pulunit:up` / `puluconf:up`, each with its runbook (upgrade-talos-cilium): Renovate only says a version exists, the PR is opened from the dashboard checkbox.',
+      matchFileNames: ['1.pulu-init/Pulumi.dev.yaml', '1.pulu-conf/Pulumi.dev.yaml'],
+      dependencyDashboardApproval: true,
     },
     {
       description: 'Docs site: one PR for the whole lockfile',

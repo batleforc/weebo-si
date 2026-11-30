@@ -137,12 +137,22 @@ jobs:
         run: |
           # The providers read their token with file() at plan time, from paths
           # the Job mounts; validate only needs the files to exist.
-          sudo mkdir -p /var/run/vault /var/run/secrets/kubernetes.io/serviceaccount
-          sudo touch /var/run/vault/vault-root /var/run/secrets/kubernetes.io/serviceaccount/token
+          sudo mkdir -p /var/run/secrets/kubernetes.io/serviceaccount
+          sudo touch /var/run/secrets/kubernetes.io/serviceaccount/token
           for d in 2.terra/*/terra-map; do
             terraform -chdir="$d" init -backend=false -input=false >/dev/null
             terraform -chdir="$d" validate
           done
+      # The Jobs' kustomizations name every file of their ConfigMap: one that
+      # was never committed (a lock file caught by a .gitignore) fails here,
+      # not in Argo CD.
+      - name: kustomize build (2.terra)
+        if: ${{ !cancelled() }}
+        run: |
+          for d in 2.terra/*/; do kubectl kustomize "$d" >/dev/null; done
+      - name: shellcheck
+        if: ${{ !cancelled() }}
+        run: shellcheck -S warning 0.task/scripts/*.sh .github/scripts/*.sh
 
   hygiene:
     runs-on: ubuntu-latest
