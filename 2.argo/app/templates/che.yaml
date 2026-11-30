@@ -20,7 +20,7 @@ spec:
     path: '2.argo/helm/che/main'
     targetRevision: '{{ .Values.branch }}'
     helm:
-      releaseName: batlehub
+      releaseName: che
       valuesObject:
         project: "{{ .Values.che.project }}"
         repo: "{{ .Values.repo }}"

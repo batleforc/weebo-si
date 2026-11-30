@@ -20,7 +20,7 @@ spec:
     path: '2.argo/helm/angos'
     targetRevision: '{{ .Values.branch }}'
     helm:
-      releaseName: ingress
+      releaseName: angos
       valuesObject:
         project: "{{ .Values.angos.project }}"
         repo: "{{ .Values.repo }}"

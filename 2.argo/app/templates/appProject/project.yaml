@@ -29,4 +29,9 @@ spec:
   namespaceResourceWhitelist:
 {{ . | toYaml | indent 4 }}
   {{ end -}}
+  {{- if not .rendersProjects }}
+  namespaceResourceBlacklist:
+    - group: argoproj.io
+      kind: AppProject
+  {{ end -}}
 {{- end -}}

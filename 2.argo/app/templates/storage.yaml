@@ -17,7 +17,7 @@ spec:
     path: '2.argo/helm/storage'
     targetRevision: '{{ .Values.branch }}'
     helm:
-      releaseName: ingress
+      releaseName: storage
       valuesObject:
         project: "{{ .Values.storage.main.project }}"
         repo: "{{ .Values.repo }}"

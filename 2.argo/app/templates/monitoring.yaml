@@ -20,7 +20,7 @@ spec:
     path: '2.argo/helm/monitoring'
     targetRevision: '{{ .Values.branch }}'
     helm:
-      releaseName: ingress
+      releaseName: monitoring
       valuesObject:
         project: "{{ .Values.monitoring.project }}"
         repo: "{{ .Values.repo }}"

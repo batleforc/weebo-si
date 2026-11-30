@@ -18,4 +18,15 @@ metadata:
     pod-security.kubernetes.io/enforce: restricted
     pod-security.kubernetes.io/audit: restricted
     pod-security.kubernetes.io/warn: restricted
+---
+# No pod runs here: this makes it a fact of the network too. Should one ever
+# appear, it talks to nothing until a policy says what it may reach.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny
+  namespace: {{ . }}
+spec:
+  podSelector: {}
+  policyTypes: ["Ingress", "Egress"]
 {{- end }}

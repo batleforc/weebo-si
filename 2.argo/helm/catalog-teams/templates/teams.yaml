@@ -8,6 +8,7 @@ hand until the hardening's H1:
 - the RoleBinding catalog-operator-rbac: the only place where the operator
   may write Roles and RoleBindings (always bounded by the weebo-portail
   chart's catalog-operator-grants policy);
+- a NetworkPolicy that denies everything, since nothing runs there;
 - a ResourceQuota on the Components (threat T14);
 - the AppProject team-<team>: the declaration repository, this namespace,
   and two kinds, Component and WeeboSiProject;
@@ -31,6 +32,17 @@ metadata:
     pod-security.kubernetes.io/enforce: restricted
     pod-security.kubernetes.io/audit: restricted
     pod-security.kubernetes.io/warn: restricted
+---
+# No pod runs here: this makes it a fact of the network too. Should one ever
+# appear, it talks to nothing until a policy says what it may reach.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny
+  namespace: {{ $ns }}
+spec:
+  podSelector: {}
+  policyTypes: ["Ingress", "Egress"]
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: RoleBinding

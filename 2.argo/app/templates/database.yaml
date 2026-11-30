@@ -17,7 +17,7 @@ spec:
     path: '2.argo/helm/database/main'
     targetRevision: '{{ .Values.branch }}'
     helm:
-      releaseName: ingress
+      releaseName: database
       valuesObject:
         project: "{{ .Values.database.project }}"
         repo: "{{ .Values.repo }}"

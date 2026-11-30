@@ -93,6 +93,13 @@ traefik:
 # would stop syncing.
 lockDefaultProject: true
 
+# Every project has `argocd` among its destinations, because every chart here
+# renders its sub-Applications there. That leaves one way out of a project: an
+# Application naming another one. It cannot be closed while the Applications
+# share a namespace, but it is bounded by the other project's sourceRepos and
+# destinations. Writing a brand new AppProject would remove even that bound,
+# so a project cannot (templates/appProject/project.yaml), unless it says
+# `rendersProjects: true` because one of its charts does.
 project:
   # The app of apps itself (`main`, 1.pulu-conf). What this chart renders:
   # Applications, AppProjects and theme ConfigMaps in argocd, the dex-theme
@@ -100,6 +107,7 @@ project:
   # (templates/runtime). It writes the AppProjects,
   # so it is the root of trust whatever its own restrictions.
   - name: bootstrap
+    rendersProjects: true
     sourceRepo: []
     includeBaseRepo: true
     dest:
@@ -374,6 +382,7 @@ project:
       - group: "stalwart.weebo.io"
         kind: "StalwartDomain"
   - name: dev
+    rendersProjects: true
     includeBaseRepo: true
     sourceRepo:
       - https://github.com/devfile/devworkspace-operator
@@ -486,6 +495,7 @@ project:
   # Application, which live in argocd. Each team's own Application is in its
   # own project team-<team> (rendered by that chart), not in this one.
   - name: catalog-teams
+    rendersProjects: true
     includeBaseRepo: true
     dest:
       - server: https://kubernetes.default.svc

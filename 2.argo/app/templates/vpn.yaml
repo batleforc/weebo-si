@@ -17,6 +17,8 @@ spec:
     path: '2.helm/netbird-exit-node'
     targetRevision: '{{ .Values.branch }}'
     helm:
+      # Not this app's name, and it stays: the chart names its objects after the
+      # release, so correcting it renames every one of them in the cluster.
       releaseName: ingress
       valuesObject:
         project: "{{ .Values.vpn.project }}"
