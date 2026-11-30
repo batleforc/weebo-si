@@ -31,12 +31,12 @@ batlehub:
     name: batlehub
     repoURL: oci://ghcr.io/batlehub/batlehub/charts/batlehub
     # renovate: datasource=docker depName=ghcr.io/batlehub/batlehub/charts/batlehub
-    version: 1.11.0-rc.1
+    version: 1.11.0
 
   image:
     registry: ghcr.io/batlehub/batlehub
     # renovate: datasource=docker depName=ghcr.io/batlehub/batlehub
-    tag: 1.11.0-rc.1
+    tag: 1.11.0
 
   # The apex. Every registry below also answers on `<name>.<dns>` -- see
   # `subdomainRouting` -- so the certificate and the IngressRoute both cover the
@@ -58,7 +58,7 @@ batlehub:
   # The config.toml the chart renders is therefore not a secret, which is what
   # keeps it readable in the admin UI's config page and diffable in ArgoCD.
   #
-  # The 1.2.0 chart adds a second way to do this -- `credentials.existingSecret`,
+  # The chart has a second way to do this -- `credentials.existingSecret`,
   # a second config file merged over the first, which is what an ExternalSecret
   # rendering TOML would fill (the shape angos uses for its own secrets.toml).
   # The env placeholders are kept because they say what is missing when one is:
@@ -76,24 +76,14 @@ batlehub:
   # (s3.mainInstance.creds) and the keys are in mv/batlehub/s3 -- nothing to
   # create here, only credentials to read.
   #
-  # ONE PREREQUISITE, AND IT IS NOT IN THE CHART OR THE CONFIG REFERENCE:
-  # the server must be built with the `storage-s3` cargo feature. It is not a
-  # default -- `default = ["cache-redis", "sbom", "jemalloc"]` in
-  # server/Cargo.toml, still true at the v1.2.0 tag -- and the Containerfile
-  # builds the defaults, so an image without it loads this config happily and
-  # then exits at startup with
+  # The server has to be built with the `storage-s3` cargo feature. The
+  # published image is (this runs on it); one built without it loads this
+  # config and exits at startup with
   #
   #   Error: S3 storage requires the 'storage-s3' feature flag at compile time
   #
-  # and that is what the PUBLISHED ghcr.io/batlehub/batlehub:1.2.0 does today --
-  # run against this very config.toml, it gets as far as the migrations and
-  # exits on that line. So until an image built with the feature is released,
-  # syncing this lands in CrashLoopBackOff with that message and nothing in
-  # this file is wrong. The fallback that runs on any image is one value:
-  # `type: filesystem` below, verified end to end on 1.2.0 (boot, migrations,
-  # both auth providers, redis cache, /healthz, anonymous npm pull by path and
-  # by host). `cache-redis` IS a default feature, so the Valkey wiring is
-  # unaffected either way.
+  # which is what the 1.2.0 image did. The fallback that runs on any image is
+  # one value: `type: filesystem` below.
   storage:
     type: s3
 
@@ -323,14 +313,15 @@ batlehub:
   #
   # `catalogue:browse` is not in the anonymous list, and leaving it out buys
   # nothing: a subject holding ANY read verb is resolved into holding the
-  # listing and browsing ones too. `batlehub explain-config` on 1.2.0 says so
-  # outright -- `anonymous = ["releases:read"]` alone resolves to
+  # listing and browsing ones too. `batlehub explain-config` says so outright
+  # -- `anonymous = ["releases:read"]` alone resolves to
   #
   #   *   releases:read, releases:list, catalogue:browse
   #
-  # and the running 1.1.0 server agrees: /api/v1/explore/packages answers an
-  # anonymous caller in full. So the catalogue -- the list of what this cluster
-  # has pulled -- is public to anyone who can reach the host, and the only way
+  # and the server agrees: /api/v1/explore/packages answers an anonymous
+  # caller in full (seen on 1.2.0, not checked again since). So the catalogue
+  # -- the list of what this cluster has pulled -- is public to anyone who can
+  # reach the host, and the only way
   # to close it is `anonymous: []`, which also means no pull without a
   # credential. That trade is the decision here, not an oversight; `[]` on
   # every registry is the one edit that reverses it.
@@ -566,12 +557,10 @@ batlehub:
 
   # The scan worker -- a second deployment of the same binary that leases scan
   # jobs, opens artifacts inside a bubblewrap sandbox and records verdicts --
-  # is available on this chart (1.2.0) and deliberately left off, the same way
-  # angos' scanner is. Turning it on is more than a flag: it wants
-  # `config.server.roles = ["proxy"]` so the proxy stops scanning in-process, a
-  # Trivy endpoint (the chart's `trivy` subchart, or an external one), and a
-  # `worker.image.repository` pointing at the new org -- the chart still
-  # defaults it to `ghcr.io/batleforc/batlehub-worker`, which is the old path.
+  # is available on this chart and deliberately left off, the same way angos'
+  # scanner is. Turning it on is more than a flag: it wants
+  # `config.server.roles = ["proxy"]` so the proxy stops scanning in-process,
+  # and a Trivy endpoint (the chart's `trivy` subchart, or an external one).
 
 # ── weebo-batlehub ───────────────────────────────────────────────────────────
 # The operator that manages what is INSIDE batlehub -- team namespaces
