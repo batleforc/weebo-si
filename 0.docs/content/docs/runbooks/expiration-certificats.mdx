@@ -1,0 +1,137 @@
+---
+title: Expiration d'un certificat
+description: "Certificat d'ingress, CA intermédiaire ou CA racine : lister les dates, ce qui se renouvelle seul (cert-manager, la rotation de pki.tf), et ce qui ne se renouvelle pas"
+---
+
+<Callout type="warn" title="Non rejoué : écrit depuis le code le 2026-11-30">
+Les commandes de lecture ont été lancées sur le cluster le 30/11/2026, et les dates citées en viennent. Aucun renouvellement n'a été forcé pour écrire cette page.
+</Callout>
+
+Objectif : savoir quel certificat expire quand, et quoi faire pour chacun des trois étages de la PKI.
+
+## Les trois étages
+
+| Étage | Où | Durée | Qui le renouvelle |
+| --- | --- | --- | --- |
+| CA racine `weebo.poc` | montage `pki` d'OpenBao, créé par bank-vaults (`externalConfig` de `2.argo/helm/vault/sub/templates/vaultInstance/instance.yaml`) | 10 ans, expire le **21/06/2036** | **personne** |
+| CA intermédiaire `weebo.poc Intermediate Authority` | montage `pki_int`, `2.terra/vault/terra-map/pki.tf` | environ 179 jours. L'actuelle expire le **22/05/2027** | Terraform, tous les 120 jours, **seulement quand le Job tourne** |
+| Certificats feuilles (ingress, workspaces) | `Certificate` cert-manager, `ClusterIssuer` `vault-issuer` | 30 jours au plus (`max_ttl` du rôle `weebo-poc`) | cert-manager, seul, 10 jours avant la fin |
+
+La CA est distribuée ainsi : `pki.tf` écrit la chaîne dans `mv/cert-manager/config`, l'ExternalSecret `cert-manager/cert-secret` (24 h) en fait le Secret `main-ca.crt`, et le `Bundle` trust-manager `weebo.poc` le recopie dans les namespaces (`2.argo/helm/ingress/sub/templates/bundle/`).
+
+**Le piège de l'intermédiaire.** OpenBao refuse de signer une feuille qui vivrait plus longtemps que son émetteur. Les feuilles durent 30 jours : les renouvellements commencent donc à échouer **30 jours avant** la fin de l'intermédiaire, soit vers le 22/04/2027 pour l'actuelle. Les ingress tombent ensuite un par un. Le commentaire de `pki.tf` fait ce calcul pour l'intermédiaire précédent (refus à partir du 22/11/2026).
+
+## Lister les dates
+
+Les feuilles, avec leur date de fin et de renouvellement prévu :
+
+```sh
+task k -- get certificate -A \
+  -o custom-columns=NS:.metadata.namespace,NAME:.metadata.name,READY:.status.conditions[0].status,FIN:.status.notAfter,RENOUVELLEMENT:.status.renewalTime,ISSUER:.spec.issuerRef.name
+```
+
+Attendu : `READY True` partout, et aucune date `RENOUVELLEMENT` dans le passé.
+
+La racine et l'intermédiaire, lues dans le Secret que trust-manager distribue (des certificats publics, aucune clé) :
+
+```sh
+task k -- -n cert-manager get secret main-ca.crt -o jsonpath='{.data.cert-ca}' | base64 -d \
+  | openssl crl2pkcs7 -nocrl -certfile /dev/stdin \
+  | openssl pkcs7 -print_certs -noout -text | grep -E "Subject:|Not After"
+```
+
+Le certificat du listener d'OpenBao, qui n'appartient pas à cette PKI (voir plus bas) :
+
+```sh
+task k -- -n vault get secret openbao-tls -o jsonpath='{.data.ca\.crt}' | base64 -d | openssl x509 -noout -subject -enddate
+```
+
+## Cas 1 : une feuille ne se renouvelle pas
+
+1. **Lire pourquoi.**
+
+   ```sh
+   task k -- -n <namespace> describe certificate <nom>
+   task k -- -n <namespace> get certificaterequest
+   task k -- get clusterissuer vault-issuer
+   task k -- -n cert-manager logs deploy/cert-manager --tail=50
+   ```
+
+   Les causes à chercher :
+
+   - `vault-issuer` pas `Ready` : OpenBao est scellé ou injoignable. Voir [OpenBao scellé](/docs/runbooks/openbao-descellement) ;
+   - un refus de signature qui parle de la durée de l'émetteur (`notAfter`) : c'est l'intermédiaire qui arrive en fin de vie. Passer au cas 2 ;
+   - un nom refusé : le rôle `weebo-poc` ne signe que `*.weebo.poc` et `*.mail.svc.cluster.local` (`pki.tf`).
+
+2. **Une fois la cause levée, attendre.** cert-manager réessaie seul. Vérifier :
+
+   ```sh
+   task k -- -n <namespace> get certificate <nom>
+   ```
+
+   Attendu : `READY True` et une nouvelle date de fin.
+
+Les certificats des webhooks d'opérateurs (issuers `*-selfsigned*`, `*-webhook`, `trust-manager`) sont aussi gérés par cert-manager, avec leur propre issuer auto-signé. Ils ne dépendent ni d'OpenBao ni de l'intermédiaire.
+
+## Cas 2 : l'intermédiaire arrive en fin de vie
+
+Le mécanisme, dans `pki.tf` : la ressource `time_rotating.pki_intermediate` change d'identifiant tous les 120 jours. Ce changement remplace la demande de certificat et sa signature : nouvelle clé, nouvel intermédiaire, qui devient l'émetteur par défaut du montage. L'ancien reste dans le montage, donc les feuilles déjà émises restent vérifiables.
+
+**Terraform ne voit le temps passer que quand il tourne.** Le Job `terra-job-vault` est un hook `PostSync` de l'Application `terra-vault` : il ne tourne que lors d'une synchronisation de cette Application. Si rien ne change dans `2.terra/vault` pendant des mois, aucune rotation n'a lieu.
+
+1. **Rejouer le Job** dès que l'intermédiaire a plus de 120 jours (l'actuel date du 24/11/2026) :
+
+   ```sh
+   task k -- -n argocd patch application terra-vault --type merge \
+     -p '{"operation":{"initiatedBy":{"username":"runbook"},"sync":{}}}'
+   task k -- -n vault get pods
+   task k -- -n vault logs job/terra-job-vault --tail=30
+   ```
+
+   Attendu : `Apply complete!`. Si l'horloge est échue, le plan montre le remplacement de `vault_pki_secret_backend_intermediate_cert_request.csr-request` et de `vault_pki_secret_backend_root_sign_intermediate.intermediate`.
+
+2. **Forcer une rotation avant l'échéance**, si l'étape 1 ne remplace rien et que la date presse. Dans `2.terra/vault/terra-map/pki.tf`, incrémenter `generation` dans `time_rotating.pki_intermediate` (aujourd'hui `"2"`). Commit sur `develop`, puis laisser Argo CD synchroniser `terra-vault`. C'est l'usage prévu par le commentaire du fichier.
+
+3. **Vérifier le nouvel intermédiaire.** Forcer l'ExternalSecret, puis relire les dates :
+
+   ```sh
+   task k -- -n cert-manager annotate externalsecret cert-secret force-sync="$(date +%s)" --overwrite
+   task k -- get bundle weebo.poc
+   ```
+
+   Puis la commande « racine et intermédiaire » de la section précédente. Attendu : un `Not After` de l'intermédiaire repoussé d'environ 179 jours, et le Bundle `Synced`.
+
+4. **Vérifier qu'une feuille se signe.** Les feuilles en attente se renouvellent seules. Relancer la liste des certificats : plus aucun `READY False`.
+
+5. **Mettre à jour le poste de travail**, qui fait confiance à la racine et à l'intermédiaire :
+
+   ```sh
+   task vault:trust-intermediate
+   ```
+
+## Cas 3 : la CA racine
+
+Rien ne la renouvelle. Elle est générée une fois par bank-vaults (`root/generate`, `ttl: 87600h`) et expire le 21/06/2036. Tout ce qui fait confiance à `weebo.poc` devra recevoir la nouvelle racine : les namespaces (par le Bundle), les nœuds (`1.pulu-init` lit `.tmp/weebo-si-ca.pem` pour le registre), les postes de travail. Il n'y a pas de procédure : voir « À confirmer ».
+
+## Ce qui ne fait pas partie de cette PKI
+
+- **Le listener d'OpenBao** (`openbao.vault:8200`). Son certificat et sa CA (`Banzai Cloud Generated Root CA`) sont générés par l'opérateur bank-vaults dans le Secret `vault/openbao-tls`. Les deux expirent le **17/06/2027**. Le `ClusterIssuer` `vault-issuer` et le Job Terraform lisent cette CA dans ce Secret.
+- **Les certificats de Kubernetes et de Talos** (apiserver, etcd, kubelet, et les certificats clients de `0.config/kubeconfig.yaml` et du talosconfig). Gérés par Talos.
+- **Le `ClusterIssuer` `outbound`** : il ne passe pas par OpenBao.
+
+## Retour arrière
+
+- Les cas 1 et les lectures ne changent rien.
+- Une rotation de l'intermédiaire ne se défait pas, et il n'y a pas de raison de la défaire : l'ancien émetteur reste dans le montage et les anciennes feuilles restent valides jusqu'à leur fin.
+- Si le Job échoue en cours de rotation, lire son journal et le rejouer (étape 1). Ne pas modifier le montage `pki_int` à la main : Terraform en tient l'état.
+
+## À confirmer
+
+- **Date exacte de la prochaine rotation.** Elle est dans le state Terraform (`time_rotating`), 120 jours après la création de l'horloge de génération 2. Si elle a été créée le 24/11/2026 avec l'intermédiaire, l'échéance est vers le 24/03/2027. Non lu dans le state.
+- **Rien ne déclenche le Job à l'échéance.** Faut-il une synchronisation planifiée de `terra-vault`, ou une alerte sur la date de fin de l'intermédiaire ? Aujourd'hui, c'est un rappel manuel.
+- **Forcer le renouvellement d'une feuille.** Aucune commande dans le dépôt (`cmctl` n'y est pas utilisé).
+- **Les pods doivent-ils redémarrer après une rotation de l'intermédiaire ?** La racine ne change pas, donc un client qui fait confiance à la racine ne devrait rien voir, si les serveurs présentent bien l'intermédiaire. Non vérifié.
+- **Les nœuds après une rotation.** `1.pulu-init` donne aux nœuds le bundle racine + intermédiaire. Faut-il relancer `task vault:ca-bundle` puis `task pulunit:up` ? Non vérifié.
+- **Renouvellement de `openbao-tls`** (échéance 17/06/2027). L'opérateur bank-vaults le régénère-t-il seul avant la fin ? Et sa CA change-t-elle alors, ce qui toucherait tous ceux qui la lisent ? Non vérifié.
+- **Renouvellement de la racine** (2036) : procédure à écrire.
+- **Certificats clients du kubeconfig et du talosconfig** : date de fin et renouvellement non relevés.

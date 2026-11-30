@@ -2,7 +2,7 @@
 title: "RFC 0003 — weebo-authentik n'écrit que ce qui diffère"
 description: "L'opérateur réécrit chaque objet Authentik toutes les 5 minutes sans rien changer ; il doit comparer avant d'écrire, comme weebo-forgejo"
 rfc: 0003
-status: Draft
+status: Implemented
 authors: [batleforc]
 created: 2026-10-18
 updated: 2026-10-18

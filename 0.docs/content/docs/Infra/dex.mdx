@@ -1,6 +1,18 @@
 ---
 title: Auth / Dex
-description: "Weebo's auth / Dex setup"
+description: "Dex, l'émetteur OIDC de l'API Kubernetes"
 ---
 
 > Le gardien secret de la porte, accéder a kubernetes sans sa validation suplémentaire est impossible !
+
+Dex est l'émetteur OIDC auquel l'apiserver fait confiance pour l'usage courant. Il délègue la connexion à authentik (connecteur `weebo`) et émet les jetons de `kubectl`, d'Eclipse Che et du portail.
+
+- Configuration : `2.argo/helm/auth/main/templates/dex/dex.yaml` (Application `dex`, namespace `dex`), valeurs sous `dex` dans `2.argo/helm/auth/main/values.yaml`.
+- Clients : `weebo-kube` (kubectl, l'audience que l'apiserver accepte), `che-cluster` (Eclipse Che) et `portal` (weebo-portail). Les deux derniers sont des `trustedPeers` de `weebo-kube`.
+- Groupes : lus dans le claim `kube_groups` d'authentik, qui porte aussi les groupes hérités.
+- Secrets : lus dans OpenBao (`mv/dex/*`) et injectés en variables d'environnement par le webhook de bank-vaults.
+- Thème : `templates/dex/theme.yaml`.
+
+Piège écrit dans `dex.yaml` : sans le secret `mv/dex/portal`, l'injection échoue et Dex ne redémarre pas.
+
+La chaîne complète est décrite dans [Authentification](/docs/security/authentication).

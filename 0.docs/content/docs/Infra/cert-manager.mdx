@@ -1,6 +1,17 @@
 ---
-title: Certificate / Cert-Manager and Trust Manager
-description: Weebo's holder of key / Cert-Manager setup
+title: Certificats / cert-manager et trust-manager
+description: "cert-manager émet les certificats, trust-manager propage le bundle de confiance"
 ---
 
 > Le maitre des clés, d'un ragot, d'une rumeur, il te certifie d'un mensonge et assure ta véracité.
+
+cert-manager émet les certificats TLS du cluster. trust-manager distribue le bundle de CA dans les namespaces. Les deux tournent dans le namespace `cert-manager`.
+
+- Installation : `2.argo/helm/ingress/main/templates/cert-manager/` (Applications `cert-manager` et `trust-manager`), valeurs dans `2.argo/helm/ingress/main/values.yaml`.
+- Émetteurs : `2.argo/helm/ingress/sub/templates/clusterIssuer/`.
+  - `vault-issuer` : la PKI intermédiaire d'OpenBao (`pki_int`), pour les noms en `weebo.poc`.
+  - `outbound` : Let's Encrypt en HTTP-01, à travers Traefik.
+  - Un émetteur DNS-01 existe, désactivé.
+- Bundle : `2.argo/helm/ingress/sub/templates/bundle/bundle.yaml`. Le `Bundle` `weebo.poc` réunit les CA publiques et la CA du cluster, en ConfigMap et en Secret, avec des formats JKS et PKCS12. Kyverno le monte dans les pods ([Kyverno](/docs/Infra/kyverno)).
+
+Piège écrit dans `cert-manager.yaml` : `enableCertificateOwnerRef` doit rester à `true`. Sans lui, chaque Ingress supprimé laisse son Secret TLS derrière lui.

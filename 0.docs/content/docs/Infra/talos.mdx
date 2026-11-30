@@ -1,6 +1,16 @@
 ---
 title: Kubernetes / Talos
-description: "Weebo's Talos / Kubernetes setup"
+description: "Talos et Kubernetes dans Weebo-SI"
 ---
 
 > Le pays sous nos pieds, il abreuve et hydrate supporte nos déploiements, mais il est aussi celui qui tue les enfants mangeant trop de ram !
+
+Talos Linux est l'OS de l'unique nœud, qui porte à la fois le control plane et les workloads. Il n'y a ni SSH ni shell : tout passe par l'API Talos (`task t -- ...` lance `talosctl`).
+
+- Configuration : `1.pulu-init/main.go`. Pulumi réinstalle le serveur OVH avec une image de l'Image Factory, puis applique la machine config. `task pulunit:up` lance le `pulumi up`.
+- Extensions de l'image : iscsi-tools, util-linux-tools, intel-ucode, mei, youki, crun, wasmedge, fuse3 et netbird.
+- Authentification de l'apiserver : deux émetteurs JWT, Dex pour l'usage courant et l'application `kube-admin` d'authentik pour l'admin. Détail dans [Kubernetes](/docs/security/authentication/kubernetes).
+- Pare-feu du nœud : construit depuis la variable `ADMIN_CIDRS`. Sans elle, `pulumi up` échoue ; `ADMIN_CIDRS=none` est la façon explicite de s'en passer.
+- Disques Longhorn : les deux disques sont déclarés par une annotation du nœud, posée dans la machine config.
+
+Piège écrit dans `main.go` : remplacer la ressource de réinstallation efface le disque du seul nœud. Ses entrées sont figées après la première installation et la ressource est protégée ; une réinstallation voulue passe par `pulumi state unprotect <urn>` puis `pulumi up --replace <urn>`.

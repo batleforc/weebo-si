@@ -1,6 +1,19 @@
 ---
 title: Ingress / Traefik
-description: "Weebo's ingress / Traefik setup"
+description: "Traefik, le point d'entrée HTTP du cluster"
 ---
 
 > Le portier de weebo-si, il veille a ce que vous atteingnez bon port, il veille aussi au grain que vous ne tentiez pas de sortir de la route !
+
+Traefik est l'unique ingress controller. Son Service est un LoadBalancer double pile, dont les IP viennent du LB IPAM de Cilium (`traefik.ips`).
+
+- Installation : `2.argo/helm/ingress/main/templates/traefik/traefik.yaml` (Application `traefik`, namespace `traefik`), valeurs sous `traefik` dans `2.argo/helm/ingress/main/values.yaml`.
+- Routage : les `IngressRoute` (CRD) et les `Ingress` Kubernetes sont lus. La Gateway API est désactivée.
+- Middlewares : `2.argo/helm/ingress/sub/templates/middleware/` (`vpn-only`, redirection HTTPS, `request-id`...).
+- Pages d'erreur : `2.argo/helm/ingress/sub/templates/error-pages/`.
+- Logs d'accès : en JSON. Les en-têtes `Authorization`, `Proxy-Authorization` et `Cookie` sont masqués.
+- `X-Request-Id` : posé par un plugin local, dont le code est dans `2.argo/helm/ingress/main/files/requestid`.
+
+Piège écrit dans `values.yaml` : `requestId.attach` ne s'active qu'une fois le Middleware `request-id` présent. Un entrypoint qui nomme un middleware absent ou cassé fait tomber toutes ses routes.
+
+La séparation en un Traefik public et un Traefik interne est proposée par la [RFC 0006](/docs/rfc/0006-ingress-public-interne).

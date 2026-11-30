@@ -1,6 +1,17 @@
 ---
-title: Development Environment
-description: "Weebo's development environment"
+title: Environnement de développement
+description: "Eclipse Che et les workspaces de Weebo-SI"
 ---
 
-# Sujet en cours de mise en place, pas encore de documentation disponible.
+L'environnement de développement est Eclipse Che, sur `cde.dev.weebo.poc`. Un développeur y ouvre un workspace décrit par un devfile. Le côté utilisateur est dans le [guide utilisateur](/docs/user-guide).
+
+Les charts sont dans `2.argo/helm/che` :
+
+- `main` : les Applications de l'opérateur Che et de DevWorkspace, la passerelle des endpoints et l'opérateur weebo-si-hardening. La liste des éditeurs se règle dans `main/values.yaml` (`che.editors`).
+- `sub` : le `CheCluster` et ses secrets.
+- `sub-bis` : les définitions d'éditeurs (`editors/`) et la personnalisation.
+- `hardening` : la configuration de weebo-si-hardening (utilisateurs, teams, quotas, features).
+
+Che se connecte par Dex et non directement par authentik : Dex est l'émetteur auquel l'apiserver fait confiance ([Dex](/docs/Infra/dex)).
+
+Les flux réseau autorisés sont dans [Flux réseau : che](/docs/security/network-flows/che).

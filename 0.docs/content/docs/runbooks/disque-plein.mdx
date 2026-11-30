@@ -1,0 +1,150 @@
+---
+title: Disque plein
+description: "Volume Longhorn plein, RustFS plein ou disque du nœud plein : trouver lequel, et ce qui peut être récupéré sans risque"
+---
+
+<Callout type="warn" title="Non rejoué : écrit depuis le code le 2026-11-30">
+Les commandes de lecture ont été lancées sur le cluster le 30/11/2026, et les chiffres cités en viennent. Aucun disque n'a été rempli pour écrire cette page : les actions de récupération n'ont pas été rejouées.
+</Callout>
+
+Objectif : savoir en quelques minutes **quel** disque est plein, puis libérer de la place avec les seuls leviers que le dépôt documente.
+
+## Les trois étages
+
+Un « disque plein » peut venir de trois endroits, emboîtés :
+
+| Étage | Quoi | Taille |
+| --- | --- | --- |
+| Le nœud | deux disques d'environ 480 Go. `/var` porte les images, les journaux, les volumes `local-path` (dont le raft d'OpenBao). `/var/mnt/staticdisk` porte les volumes Longhorn | 442 Gio utilisables sur `/var` |
+| Un volume Longhorn | un PVC en `longhorn`, une seule réplique. Tailles dans les values des charts | de 64 Mio à 50 Gio |
+| RustFS | le tenant `main` du namespace `s3`. C'est lui-même un volume Longhorn : `vol-0-main-main-0` | 50 Gio |
+
+RustFS contient le registre angos, le cache batlehub, le stockage objet de Forgejo et **toutes les sauvegardes** (bases CNPG et dépôts Forgejo). Un RustFS plein arrête donc aussi les sauvegardes.
+
+Relevé du 30/11/2026 : `/var` à 158 Gio sur 442 ; RustFS à 41 % ; le volume ClickHouse à **95 %**. C'est le premier à surveiller.
+
+## Trouver lequel
+
+1. **Le remplissage réel de chaque volume et du nœud**, vu par le kubelet :
+
+   ```sh
+   task k -- get --raw /api/v1/nodes/talos-r2k-rp0/proxy/stats/summary | jq -r '
+     (.node.fs | "NOEUD /var : \(.usedBytes/1073741824|floor) Gio sur \(.capacityBytes/1073741824|floor)"),
+     (.pods[] | .podRef.namespace as $ns | .volume[]? | select(.pvcRef)
+       | "\((.usedBytes*100/.capacityBytes)|floor)% \($ns)/\(.pvcRef.name)")' | sort -rn
+   ```
+
+   C'est le chiffre du système de fichiers, celui que voit l'application. Un volume détaché n'apparaît pas.
+
+2. **Les disques de Longhorn** :
+
+   ```sh
+   task k -- -n longhorn get nodes.longhorn.io -o json | jq -r '
+     .items[].status.diskStatus | to_entries[]
+     | "\(.value.diskPath) : libre \(.value.storageAvailable/1073741824|floor) Gio sur \(.value.storageMaximum/1073741824|floor), réservé aux volumes \(.value.storageScheduled/1073741824|floor)"'
+   ```
+
+   Longhorn refuse de placer un volume sur un disque qui a moins de 15 % de libre (`storageMinimalAvailablePercentage`).
+
+3. **Ce que chaque volume occupe au niveau bloc** :
+
+   ```sh
+   task k -- -n longhorn get volumes.longhorn.io \
+     -o custom-columns=PVC:.status.kubernetesStatus.pvcName,NS:.status.kubernetesStatus.namespace,ETAT:.status.state,SANTE:.status.robustness,TAILLE:.spec.size,OCCUPE:.status.actualSize
+   ```
+
+   `OCCUPE` peut dépasser le chiffre de l'étape 1 : Longhorn garde alloué tout bloc déjà écrit, même si le fichier a été supprimé. Voir le cas 1.
+
+4. **Le nœud**, si l'étape 1 montre `/var` plein :
+
+   ```sh
+   task t -- -n 37.187.255.5 mounts
+   task t -- -n 37.187.255.5 usage -H -d 1 /var
+   ```
+
+## Cas 1 : un volume Longhorn est plein
+
+Deux situations différentes.
+
+**Le système de fichiers est plein** (étape 1 proche de 100 %). L'application a trop de données. Il faut réduire ce qu'elle garde, avec son propre réglage de rétention :
+
+| Volume | Réglage | Où |
+| --- | --- | --- |
+| ClickHouse (`monitoring`) | `clickstack.tablesTtl`, aujourd'hui `168h`, et `systemLogs.ttl`, aujourd'hui `3 DAY` | `2.argo/helm/monitoring/values.yaml` |
+| Bases CNPG | pas de rétention sur le volume. Les WAL s'accumulent si l'archivage vers RustFS échoue | `task k -- get backups.postgresql.cnpg.io -A` |
+| Workspaces (`dev-ws-*`) | le contenu appartient à l'utilisateur | |
+
+Changer la valeur dans Git, commit sur `develop`, laisser Argo CD synchroniser.
+
+**Le système de fichiers a de la place, mais le volume est plein au niveau bloc** (`OCCUPE` proche de `TAILLE` à l'étape 3). C'est le cas décrit dans `2.argo/helm/storage/templates/longhorn/recurring-job.yaml` : ClickHouse supprime ses données par TTL, mais les blocs restent alloués tant que personne ne lance un trim. Le `RecurringJob` `filesystem-trim-weekly` le fait pour tous les volumes, **le dimanche à 03:00 UTC**. Vérifier qu'il tourne :
+
+```sh
+task k -- -n longhorn get recurringjobs.longhorn.io
+task k -- -n longhorn get cronjob filesystem-trim-weekly
+```
+
+Attendu : une dernière exécution de moins de sept jours. Pour un trim sans attendre dimanche, passer par l'UI Longhorn (`longhorn.weebo.poc`).
+
+**Agrandir le volume.** La StorageClass `longhorn` autorise l'extension (`allowVolumeExpansion: true`). La taille se change dans les values du chart concerné, pas sur le PVC : sinon Argo CD la remet. Non rejoué, voir « À confirmer ».
+
+## Cas 2 : RustFS est plein
+
+1. **Voir ce qui prend la place.** La console RustFS donne la taille par bucket. `task s3:pwd` crée un jeton de 24 h pour la console de l'opérateur.
+
+2. **Le registre angos.** C'est le seul contenu avec un nettoyage documenté. Trois `AngosMaintenance` tournent chaque nuit : `registry-scrub` à 03:00, `registry-prune` à 03:30, `registry-reconcile-scan` à 04:00.
+
+   ```sh
+   task k -- -n angos get angosmaintenances.angos.weebo.io
+   ```
+
+   Attendu : `LAST Succeeded` et `READY True` sur les trois. La règle de rétention (`angos.retention.rules` dans `2.argo/helm/angos/values.yaml`) garde une image taguée si elle a été poussée ou tirée dans les 7 derniers jours. Le reste part au prune suivant.
+
+   Lancer un prune tout de suite, avec l'annotation que documente `values.yaml` :
+
+   ```sh
+   task k -- -n angos annotate angosmaintenance registry-prune angos.weebo.io/run-now="$(date +%s)" --overwrite
+   task k -- -n angos get angosmaintenances.angos.weebo.io -w
+   ```
+
+   La place n'est pas rendue tout de suite : les octets libérés par le prune sont récupérés par le scrub de la nuit suivante (commentaire de `angos.maintenance.jobs.prune`).
+
+   Pour libérer plus : raccourcir les 7 jours de la règle dans Git. Une image supprimée du cache se retélécharge, une image poussée chez nous est perdue.
+
+3. **Les sauvegardes.** Elles s'élaguent seules : `retention: 7d` pour les bases (`2.helm/weebo-base/templates/_cnpg.tpl`), `restic forget --prune` pour les dépôts Forgejo (`backup.repos.keep` du chart `forgejo`). Ce qui ne s'élague pas : l'ancien dossier `pg/<ancien serverName>/` laissé par une restauration en place. Il se supprime à la main depuis la console, 7 jours après la restauration. Voir [Restaurer une sauvegarde](/docs/runbooks/restauration).
+
+   Ne pas supprimer d'autres objets de sauvegarde à la main : il n'y a pas de copie hors du nœud.
+
+4. **Agrandir.** Le volume fait 50 Gio (`tenant-s3.yaml`, dans `2.argo/helm/database/sub/templates/s3/`). Même réserve que pour le cas 1.
+
+## Cas 3 : le disque du nœud est plein
+
+`/var` porte quatre choses : les images de conteneurs (145 Gio le 30/11), les journaux des pods, les volumes `local-path` (OpenBao : `vault-raft`, `openbao-openbao-0` ; les volumes des Jobs Terraform), et un second disque Longhorn (`/var/lib/longhorn`) qui ne porte aucun volume aujourd'hui.
+
+1. **Mesurer** avec l'étape 4 de « Trouver lequel ».
+
+2. **Supprimer les pods `Failed`.** Après un redémarrage, le kubelet en laisse, alors que leurs remplaçants tournent déjà. C'est la commande du runbook de mise à jour :
+
+   ```sh
+   task k -- get pods -A --field-selector=status.phase=Failed
+   task k -- delete pods -A --field-selector=status.phase=Failed
+   ```
+
+3. **Les images.** Le kubelet supprime seul les images inutilisées quand le disque passe son seuil. Il n'y a rien à faire à la main.
+
+Si `/var` est plein au point que le kubelet évince des pods, OpenBao est touché en premier : son raft est sur ce disque. Voir [OpenBao scellé](/docs/runbooks/openbao-descellement).
+
+## Retour arrière
+
+- Une rétention raccourcie se remet à sa valeur dans Git. Les données déjà supprimées ne reviennent pas.
+- Un prune angos ne se défait pas. Une image de cache se retélécharge au prochain pull.
+- Les lectures ne changent rien.
+
+## À confirmer
+
+- **Volume ClickHouse à 95 %** le 30/11/2026, alors que la rétention est déjà de 7 jours. À traiter : baisser `tablesTtl` ou agrandir les 20 Gio. Un `tablesTtl` plus court s'applique-t-il aux tables déjà créées ? Le commentaire dit que la valeur est « baked into the otel_* tables » par le collecteur : non vérifié.
+- **Agrandir un volume.** Non rejoué. Pour une base CNPG, pour ClickHouse et pour le tenant RustFS, c'est l'opérateur qui tient le PVC : est-ce qu'il propage une taille plus grande sans recréer le volume ?
+- **Lancer un trim Longhorn en ligne de commande.** Aucune commande dans le dépôt, seule l'UI est citée.
+- **Cache batlehub dans RustFS.** Aucune rétention relevée pour le bucket `batlehub`.
+- **Seuils du kubelet** (éviction, ramasse-miettes des images) : valeurs de la config Talos non relevées.
+- **Nettoyer `/var` à la main sur Talos.** Aucune procédure. `talosctl` ne fait que lire ici.
+- **Alerte.** Rien ne prévient avant qu'un volume soit plein. Une alerte ClickStack sur le chiffre de l'étape 1 éviterait ce runbook.

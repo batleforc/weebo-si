@@ -1,0 +1,184 @@
+---
+title: Argo CD bloqué
+description: "Une synchronisation qui ne finit pas, une Application refusée « not permitted in project », des webhooks d'admission en Fail qui bloquent tout après un redémarrage"
+---
+
+<Callout type="warn" title="Non rejoué : écrit depuis le code le 2026-11-30">
+Les commandes de lecture ont été lancées sur le cluster le 30/11/2026. Les patchs des cas 1 et 2 ont servi sur ce cluster les 18, 21 et 24/11/2026, mais n'ont pas été rejoués pour écrire cette page. Le cas 3 n'a jamais été provoqué.
+</Callout>
+
+Objectif : remettre Argo CD en route sans passer par son interface ni par la CLI `argocd`. Tout se fait avec `task k`, le kubeconfig de secours de Talos, qui marche même quand Authentik et Dex sont arrêtés.
+
+## Voir où ça bloque
+
+```sh
+task k -- -n argocd get pods
+task k -- -n argocd get applications \
+  -o custom-columns=NOM:.metadata.name,PROJET:.spec.project,SYNC:.status.sync.status,SANTE:.status.health.status,OPERATION:.status.operationState.phase,OPTIONS:.spec.syncPolicy.syncOptions
+```
+
+Attendu : tous les pods `Running` (les pods `Completed` d'anciens ReplicaSets sont sans effet), toutes les Applications `Synced` / `Healthy` / `Succeeded`.
+
+- `OPERATION` à `Running` depuis longtemps : cas 1.
+- Une Application en erreur avec « not permitted in project » : cas 2.
+- Des pods qui ne se créent plus nulle part, des événements `failed calling webhook` : cas 3.
+
+Le détail d'une Application :
+
+```sh
+task k -- -n argocd get application <app> -o json \
+  | jq '{conditions: .status.conditions, operation: (.status.operationState | {phase, message, startedAt})}'
+```
+
+## Ce qu'il faut savoir avant
+
+- **Une synchronisation lancée par `kubectl patch` ignore les `syncOptions` de l'Application.** Il faut les recopier dans le patch. Sans `ServerSideApply=true` sur une Application qui l'attend, Argo CD applique côté client : les gros objets (CRD, ConfigMap des tableaux de bord) dépassent la limite de l'annotation `last-applied-configuration` et la synchronisation échoue. La colonne `OPTIONS` ci-dessus donne les options à recopier. `task vault:ntfy` montre la forme exacte.
+- **L'Application racine `main`** (`2.argo/app`, projet `bootstrap`) rend toutes les autres Applications et tous les `AppProject`, le sien compris. Elle est en auto-sync sans `selfHeal`.
+- La plupart des Applications sont en `selfHeal` : un changement fait à la main sur une ressource est défait dans la minute. Pour un contournement qui doit tenir, geler d'abord l'Application (voir [Restaurer une sauvegarde](/docs/runbooks/restauration#restauration-en-place--le-déroulé-commun)).
+
+## Cas 1 : une synchronisation ne finit pas
+
+1. **Lire ce qu'elle attend.** La commande de détail ci-dessus : `message` nomme la ressource ou le hook attendu. Les causes déjà vues ici : un hook en échec, un StatefulSet sur une image qui n'existe pas.
+
+2. **Corriger la cause dans Git si elle y est**, puis pousser. Une opération encore `Running` retient toutes les révisions suivantes : le correctif ne sera pas pris tant qu'elle n'est pas terminée.
+
+3. **Terminer l'opération.** C'est ce que fait `argocd app terminate-op` :
+
+   ```sh
+   task k -- -n argocd patch application <app> --type merge \
+     -p '{"status":{"operationState":{"phase":"Terminating"}}}'
+   task k -- -n argocd get application <app> -o jsonpath='{.status.operationState.phase}{"\n"}'
+   ```
+
+   Attendu : `Failed` en quelques secondes.
+
+4. **Si la phase reste `Running` alors que plus rien ne tourne** (opération fantôme, qui bloque aussi l'auto-sync), l'effacer. L'Application n'a pas de sous-ressource `status` : le patch se fait sur la ressource elle-même.
+
+   ```sh
+   task k -- -n argocd patch application <app> --type merge \
+     -p '{"status":{"operationState":null}}'
+   ```
+
+5. **Relancer la synchronisation**, avec les options de l'Application. Exemple pour une Application dont `OPTIONS` vaut `[CreateNamespace=true ServerSideApply=true]` :
+
+   ```sh
+   task k -- -n argocd patch application <app> --type merge \
+     -p '{"operation":{"initiatedBy":{"username":"runbook"},"sync":{"syncOptions":["CreateNamespace=true","ServerSideApply=true"]}}}'
+   ```
+
+   Pour une Application sans option, `"sync":{}`. Ne pas passer de `revision` : un SHA court est refusé.
+
+   Vérifier avec la liste du début : `OPERATION` passe à `Succeeded`, `SYNC` à `Synced`.
+
+## Cas 2 : « not permitted in project »
+
+L'Application est en `InvalidSpecError`, ou sa synchronisation échoue avec `resource … is not permitted in project <projet>`. Le projet n'autorise pas ce namespace ou ce type de ressource. Les projets sont au moindre privilège depuis le [durcissement d'Argo CD](/docs/runbooks/durcissement-argocd).
+
+1. **Lire le message** : il nomme le projet, le type (`group/kind`) et parfois le namespace.
+
+   ```sh
+   task k -- -n argocd get application <app> -o jsonpath='{range .status.conditions[*]}{.type}{": "}{.message}{"\n"}{end}'
+   task k -- -n argocd get appproject <projet> -o yaml
+   ```
+
+2. **Ajouter ce qui manque dans `2.argo/app/values.yaml`**, sous le projet concerné : le namespace dans ses destinations, ou le type dans `clusterResourceWhitelist`. Ne pas revenir à `*`. Commit sur `develop`.
+
+3. **Laisser `main` synchroniser**, puis vérifier que le projet a bien reçu l'ajout (la seconde commande de l'étape 1) et que l'Application repasse `Synced`.
+
+**Cas particulier : le projet `bootstrap` lui-même.** `main` rend son propre projet. Si un même commit ajoute un type à la liste de `bootstrap` **et** une ressource de ce type, la synchronisation de `main` échoue : Argo CD valide toutes les ressources contre le projet tel qu'il est sur le cluster, avant d'appliquer quoi que ce soit. L'ordre des vagues n'y change rien. Il faut synchroniser le projet seul, d'abord :
+
+```sh
+task k -- -n argocd patch application main --type merge \
+  -p '{"operation":{"initiatedBy":{"username":"runbook"},"sync":{"resources":[{"group":"argoproj.io","kind":"AppProject","name":"bootstrap","namespace":"argocd"}]}}}'
+```
+
+Attendu : `OPERATION Succeeded` sur `main`. Puis une synchronisation complète :
+
+```sh
+task k -- -n argocd patch application main --type merge \
+  -p '{"operation":{"initiatedBy":{"username":"runbook"},"sync":{}}}'
+```
+
+`main` n'a pas de `syncOptions` : rien à recopier.
+
+## Cas 3 : des webhooks d'admission bloquent tout
+
+Après un redémarrage du nœud, plus aucun pod ne se crée, ou seulement dans certains namespaces. Les événements disent `failed calling webhook`. Un webhook en `failurePolicy: Fail` dont le pod ne tourne pas refuse tout ce qu'il intercepte.
+
+Deux webhooks interceptent la création de **tous** les pods, ou presque :
+
+| Webhook | Pod | Namespaces exclus (relevé du 30/11) |
+| --- | --- | --- |
+| `kyverno-resource-mutating-webhook-cfg` | `kyverno-admission-controller`, namespace `hook` | `kube-system`, `vault-infra`, `hook` |
+| `vault-webhook-vault-secrets-webhook` | même nom, namespace `vault-infra` | `kube-system`, `cert-manager`, `vault-infra` |
+
+Aucun des deux n'intercepte son propre namespace, et Kyverno n'intercepte pas celui du webhook Vault. C'est ce qui évite le cycle : avant le 25/10/2026, chacun avait besoin de l'autre pour recréer son pod. L'exclusion est dans `2.argo/helm/hook/main/templates/kyverno/kyverno.yaml`.
+
+Un redémarrage simple ne passe pas par l'admission : le kubelet relance les pods qui existent déjà. Le blocage n'arrive que si un pod de webhook doit être **recréé** pendant que l'autre ne tourne pas.
+
+1. **Trouver le webhook qui refuse.**
+
+   ```sh
+   task k -- get events -A --sort-by=.lastTimestamp | grep -i webhook
+   ```
+
+2. **Lister les webhooks `Fail` qui pointent vers un Service absent.** C'est la commande du [runbook de mise à jour](/docs/runbooks/upgrade-talos-cilium), elle ne doit rien afficher :
+
+   ```sh
+   task k -- get validatingwebhookconfigurations,mutatingwebhookconfigurations -o json | jq -r '
+     .items[] | .metadata.name as $n | .webhooks[]
+     | select((.failurePolicy // "Fail") == "Fail" and .clientConfig.service != null)
+     | "\(.clientConfig.service.namespace) \(.clientConfig.service.name) \($n)"' | sort -u |
+   while read ns svc wh; do
+     task k -- -n "$ns" get svc "$svc" >/dev/null 2>&1 || echo "MORT: $wh -> $ns/$svc"
+   done
+   ```
+
+3. **Regarder les pods des deux webhooks.**
+
+   ```sh
+   task k -- -n hook get pods
+   task k -- -n vault-infra get pods
+   ```
+
+   - Le pod existe mais n'est pas prêt : lire son journal et attendre.
+
+     ```sh
+     task k -- -n hook logs deploy/kyverno-admission-controller --tail=50
+     task k -- -n vault-infra logs deploy/vault-webhook-vault-secrets-webhook --tail=50
+     ```
+
+   - Un seul des deux manque : il doit se recréer seul, puisque l'autre ne l'intercepte pas. Vérifier que l'exclusion est toujours là :
+
+     ```sh
+     task k -- get mutatingwebhookconfiguration kyverno-resource-mutating-webhook-cfg -o jsonpath='{.webhooks[0].namespaceSelector}'
+     task k -- get mutatingwebhookconfiguration vault-webhook-vault-secrets-webhook -o jsonpath='{.webhooks[0].namespaceSelector}'
+     ```
+
+     Attendu : `vault-infra` dans les deux, `hook` dans le premier.
+
+   - L'exclusion a disparu et les deux manquent : c'est le cycle. Il n'y a pas de sortie rejouée, voir « À confirmer ».
+
+4. **Une fois les webhooks revenus**, nettoyer ce que le redémarrage a laissé. Les deux gestes viennent du journal du runbook de mise à jour :
+
+   ```sh
+   task k -- delete pods -A --field-selector=status.phase=Failed
+   task k -- -n eclipse-che get pods
+   ```
+
+   Che peut rester non prêt s'il a démarré pendant que Dex répondait 503 : supprimer son pod une fois Dex prêt. Puis relancer la liste des Applications du début.
+
+Les autres webhooks `Fail` (CNPG, Longhorn, cert-manager, external-secrets, les opérateurs weebo) ne visent que leurs propres types de ressources ou les namespaces de workspace. Ils bloquent leur périmètre, pas tout le cluster.
+
+## Retour arrière
+
+- Terminer ou effacer une opération (cas 1) ne change aucune ressource du cluster. Il n'y a rien à défaire.
+- Une synchronisation lancée sans les bonnes options peut laisser une annotation `last-applied-configuration` sur des objets. Elle est sans effet, mais c'est la raison de toujours recopier `OPTIONS`.
+- Un ajout à un projet (cas 2) se retire dans `2.argo/app/values.yaml`.
+- Le cas 3 ne fait que lire, sauf la suppression des pods `Failed`, qui sont déjà morts.
+
+## À confirmer
+
+- **Sortir du cycle Kyverno / webhook Vault s'il se reforme.** Le dépôt documente la prévention (l'exclusion de namespaces et la vérification avant redémarrage), pas la sortie. La piste habituelle est de retirer le temps du démarrage une des deux `MutatingWebhookConfiguration`, mais elle n'a jamais été jouée ici, et les Applications `kyverno` et `vault-webhook` ne sont pas gelées de la même façon (`kyverno` est en `selfHeal`). À répéter avant d'en avoir besoin.
+- **Argo CD lui-même ne démarre pas** (pods `argocd-*` absents ou en erreur). Argo CD est installé par `1.pulu-conf`, pas par lui-même : la réparation passerait par `task puluconf:up`. Non rejoué.
+- **« Refresh / Sync Apps → All » dans l'interface.** Noté comme gelant l'interface en Argo CD 3.6.1 et 3.6.2. La version installée le 30/11/2026 est la 3.6.1 : ne pas utiliser ce bouton. Le bug n'a pas été reproduit pour écrire cette page, et la version qui le corrige reste à relever.

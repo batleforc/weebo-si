@@ -1,6 +1,15 @@
 ---
-title: Storage / Longhorn
-description: "Weebo's storage / Longhorn setup"
+title: Stockage / Longhorn
+description: "Le stockage persistant : Longhorn"
 ---
 
 > Le bibliothécaire, sans lui, rien ne persiste, il veille a ce que tout soit bien rangé et que rien ne se perde !
+
+Longhorn fournit les volumes persistants et la StorageClass par défaut. Le cluster n'a qu'un nœud : chaque volume a une seule réplique. local-path (`2.argo/helm/local-storage`) existe à côté.
+
+- Configuration : `2.argo/helm/storage/templates/longhorn/longhorn.yaml` (Application `longhorn`, namespace `longhorn`) et `2.argo/helm/storage/values.yaml`. Le tout est rendu par l'application `main-storage`.
+- Disques : `/var/mnt/staticdisk`, dédié à Longhorn, et `/var/lib/longhorn` sur le disque de boot. La répartition vient d'une annotation du nœud posée par `1.pulu-init/main.go`, pas de `defaultDataPath`.
+- CRD de snapshot : installées par `templates/longhorn/snapshot-crds.yaml`, aucun chart ne les fournit.
+- UI : `longhorn.weebo.poc`.
+
+Piège écrit dans `longhorn.yaml` : `nodeDrainPolicy` doit rester `allow-if-replica-is-stopped`. Toutes les options `block*` bloquent le drain d'un cluster mono-nœud, y compris celui d'une mise à jour Talos.

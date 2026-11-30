@@ -1,27 +1,39 @@
 # Weebo SI - L'env de dev Presque Parfait
 
-:::warning
-WIP - Work In Progress
-Préparation de la saison 3 en cours
-:::
-
 ![banner](./0.docs/public/banner.png)
 
-Ce projet a pour but de définir et de mettre en place un environnement Kubernetes de dev et expérimentation tester et complet. Cette environnement est `presque` parfait car les choix d'aujourd'hui ne seront pas forcément ceux de demain.
+Weebo SI est une plateforme de développement sur Kubernetes : un cluster Talos mono-nœud, sur un serveur dédié OVH, déployé par Pulumi puis par Argo CD.
+C'est un lab personnel, tenu par une seule personne. Il est `presque` parfait car les choix d'aujourd'hui ne seront pas forcément ceux de demain.
 
-Pour plus d'informations sur le projet, veuillez vous référer à la [documentation](https://batleforc.github.io/weebo-si/?utm_source=github&utm_medium=readme&utm_campaign=weebo-si).
+## Composants
 
-Deux documentations cohabitent sur le même site:
+- Socle : Talos Linux, Cilium, Argo CD
+- Secrets : OpenBao (opéré par bank-vaults) et External Secrets
+- SSO : authentik et Dex
+- Ingress et certificats : Traefik, cert-manager, trust-manager
+- Stockage : Longhorn, local-path, RustFS (S3)
+- Bases de données : CloudNativePG
+- Registres : angos (OCI) et batlehub (packages)
+- Forge : Forgejo
+- IDE : Eclipse Che
+- Portail : weebo-portail
+- Observabilité : ClickStack (ClickHouse + HyperDX) et collecteurs OpenTelemetry
+- Règles et durcissement : Kyverno, KubeArmor
+- VPN : netbird
+- Mail : un chart Stalwart existe (`2.argo/helm/mail`), il n'est pas activé
 
-- la [doc de la saison 3](https://batleforc.github.io/weebo-si/docs?utm_source=github&utm_medium=readme&utm_campaign=weebo-si), celle qui vit et qui est écrite depuis `0.docs`;
-- la [doc archivée des saisons 1 & 2](https://batleforc.github.io/weebo-si/v2/?utm_source=github&utm_medium=readme&utm_campaign=weebo-si), figée sous `/v2/` et reconstruite à l'identique depuis le tag `v2.0.0`, qui porte encore ses sources. Les anciens liens vers la racine y sont redirigés automatiquement.
+## Les trois couches
 
-Dans la doc archivée vous retrouverez les informations suivantes:
+1. `1.pulu-init` : Pulumi installe Talos sur le serveur, puis Cilium.
+2. `1.pulu-conf` : Pulumi installe Argo CD et crée l'application racine `main`.
+3. `2.argo` : `main` rend `2.argo/app`, une app of apps qui déploie tout le reste. Les charts sont dans `2.argo/helm` et `2.helm`.
 
-- [Les sources](https://batleforc.github.io/weebo-si/v2/0.introduction/sources.html?utm_source=github&utm_medium=readme&utm_campaign=weebo-si)
-- [Les technologies utilisées](https://batleforc.github.io/weebo-si/v2/0.introduction/home.html?utm_source=github&utm_medium=readme&utm_campaign=weebo-si#technologies-utilisees)
-- [Le déroulement du projet et les étapes](https://batleforc.github.io/weebo-si/v2/0.introduction/etape.html?utm_source=github&utm_medium=readme&utm_campaign=weebo-si)
-- [Comment contribuer](https://batleforc.github.io/weebo-si/v2/0.introduction/contributing.html?utm_source=github&utm_medium=readme&utm_campaign=weebo-si) qui explique surtout comment installer les outils nécessaires et la mise en place de git-hooks.
+`2.terra` contient du Terraform (`vault`, `auth`) lancé dans le cluster par des Jobs PostSync d'Argo CD.
+
+## Documentation
+
+- La [doc vivante](https://batleforc.github.io/weebo-si/docs), écrite depuis `0.docs`.
+- La [doc archivée des saisons 1 et 2](https://batleforc.github.io/weebo-si/v2/), figée et reconstruite depuis le tag `v2.0.0`.
 
 ## Participating
 

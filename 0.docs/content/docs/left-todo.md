@@ -1,9 +1,11 @@
 ---
-title: What's left to do ?
-description: "What's left to do ?"
+title: Ce qu'il reste à faire
+description: "La feuille de route de Weebo-SI ; les chantiers clos et les incidents datés sont dans le journal"
 ---
 
-# What's left to do ?
+# Ce qu'il reste à faire
+
+Les chantiers clos et les incidents datés sont dans le [journal](/docs/journal).
 
 ## Bone of the project
 
@@ -13,20 +15,6 @@ description: "What's left to do ?"
   - [x] Métriques de l'opérateur (port 9090) scrapées par otel-node, via les annotations de discovery sur le pod
   - [x] Migrer les utilisateurs et groupes existants vers l'opérateur
   - [x] Migrer les applications existantes vers l'opérateur
-- [x] Suites de la migration CNPG d'Authentik
-  - [x] Mutation des Secrets de vault-secrets-webhook coupée le 2026-10-18 (`secretsMutation: false`) : aucun Secret ne s'en servait (seul `auth/authentik` porte des références `vault:`, jamais mutées, résolues par vault-env dans les pods), elle ne faisait que bloquer. Le constat d'origine : sans annotations `vault.security.banzaicloud.io/*` sur le Secret, il cherche Vault à `https://vault:8200`, qui ne résout plus, et refuse toute écriture d'un Secret à références `vault:` (`failurePolicy: Fail`). Ça bloque aussi leur suppression en foreground : le garbage collector ne peut pas retirer le finalizer `foregroundDeletion` (cas d'`authentik-postgresql-auth`, retiré à la main le 2026-10-18 en remplaçant la référence dans le même patch). Contourné pour Authentik par `ApplyOutOfSyncOnly=true` et l'hôte de la base en env
-  - [x] Sauvegardes CNPG vers RustFS (plugin barman-cloud + `ScheduledBackup`) pour `authentik-pg`, `forgejo-pg` et `batlehub-pg`. Authentik y garde aussi ses sessions, sa file de tâches, les appareils MFA et la trace des élévations admin
-    - [x] Écrit le 2026-11-18, en place depuis : un bucket `<app>-backup` par application, base backup à 02:00, rétention 7 jours (`weebo-base.cnpgBackup`) : `forgejo-pg` + volume `forgejo-data` (restic, 1 jour + 1 de la semaine passée), `batlehub-pg`, `authentik-pg`
-    - [x] Restauration : [runbook](/docs/runbooks/restauration), une page par application, testée
-    - [x] Dashboard ClickStack `Backups` + alertes ntfy (`backups.json`), vérifiés
-    - [ ] `mail-pg` (Stalwart) : à ajouter au déploiement de Stalwart, pas encore en place
-  - [x] Rétention bornée le 2026-10-18 : tâches gardées 7 jours (`AUTHENTIK_WORKER__TASK_EXPIRATION`, chart), événements 90 jours (`event_retention` du tenant, **réglé en base, pas dans Git** : à reposer si la base repart de zéro, et les `expires` existants ont été ramenés à 90 jours). `tasklog` et `task` faisaient 2,4 Go des 3 Go
-  - [x] Cause du volume : l'opérateur weebo-authentik réécrivait chaque objet à chaque réconciliation, 99,96 % des événements d'Authentik. Corrigé en weebo-authentik 0.18.3 et validé le 2026-10-18 : 0 événement sur l'heure 18:30-19:30, contre ~480 `model_updated` par heure avant - [RFC 0003](/docs/rfc/0003-authentik-ecritures)
-  - [x] `meta_launch_url` géré par l'opérateur depuis weebo-authentik 0.26.0 (`metaLaunchUrl`), posé sur les 13 applications le 2026-11-22, chaque URL vérifiée via Traefik. Avant : Che envoyait sur `https://cde.weebo.poc` (valeur Terraform restée en base), S3 sur la racine du bucket (403, la console est sur `/rustfs/console/`), Stalwart sur `https://mail\\.weebo\\.poc` (déduit d'une redirect URI regex). `endpoint-gateway` et `kube-admin` sont masqués (`blank://blank`). `vault` reste en Terraform, avec son `meta_launch_url` là-bas
-  - [x] Test de dérive de la RFC 0003, passé le 2026-11-21 : Application `stalwart` renommée en base, nom rétabli en 11 s (`drift corrected` dans les logs de l'opérateur)
-  - [x] Health check Argo CD pour `postgresql.cnpg.io/Cluster` dans `1.pulu-conf` (condition `Ready`), appliqué le 2026-11-21. Argo CD 3 ne stocke plus la santé par ressource dans le statut de l'Application : elle n'y apparaît pas, c'est normal
-  - [x] Redémarrages d'`authentik-server` : fuite dans `/dev/shm`, qui a déclenché une boucle de SIGBUS le 2026-10-18 de 07:59 à 12:00. À chaque recyclage gunicorn, des fichiers Prometheus multiprocess indexés par PID restent derrière ; 64 Mi se remplissent en ~39 jours. Ralenti (`AUTHENTIK_WEB__MAX_REQUESTS=10000`, `/dev/shm` en `emptyDir` Memory de 256 Mi), pas corrigé : la fuite est dans le `gunicorn.conf.py` d'Authentik. Détail dans `2.argo/helm/auth/main/templates/authentik/authentik.yaml`. Mesuré le 2026-11-21 : 1,3 Mio en 3 jours (36 jeux de fichiers indexés par PID, arrivés par rafales, ~30 entre 18:27 et 18:35), soit ~18 mois avant les 256 Mi : la mitigation suffit. Authentik 2026.8 indexe déjà ses workers par numéro (`post_fork`), donc ces PID viennent de processus courts qui n'y passent pas ; correctif à porter upstream. Les redémarrages d'`authentik-worker` (7, le dernier au reboot du 2026-11-15) n'y sont pas liés : 216 Kio dans son `/dev/shm`
-  - [x] Auto-sync de l'Application racine `main` : Git (`1.pulu-conf`) n'a jamais eu ni `prune` ni `selfHeal` (`automated: {}`), et c'est ce qui tourne au 2026-11-21. Sans `prune`, une Application retirée de `2.argo/app` reste à supprimer à la main
 - [ ] [ProxyAuthK8S](https://github.com/batleforc/ProxyAuthK8S) - Will wait for 0.2.0 - Ouroboros
   - [ ] Point d'accés externe au cluster Kubernetes pour l'authentification OIDC
   - [ ] Rejeter toutes requêtes qui ne viendrais pas de ProxyAuthK8S ?
@@ -95,6 +83,7 @@ description: "What's left to do ?"
   - [ ] Mettre en place un script de provisioning, si un objet authentik user a une annotations stalwart/email, alors créer le mail dans stalwart et le lier à l'utilisateur authentik https://stalw.art/docs/auth/backend/oidc/
   - [ ] Idem, si un user n'existe plus dans Authentik, verouiller le mail dans Stalwart
   - ces deux points relèvent de la brique de liaison ([RFC 0002](/docs/rfc/0002-liaison) : en-tête `link.weebo.io/stalwart` + contrôleur weebo-link, sans Kyverno), pas de weebo-stalwart, qui n'expose que des `StalwartAccount` (`state: Locked`)
+  - [ ] `mail-pg` (Stalwart) : à ajouter au déploiement de Stalwart, pas encore en place
 - [ ] Mise en place d'un forgejo pour assurer que le code source est toujours la (préviens les indispo github)
   - [x] Expo : git.weebo.poc, CNPG + RustFS, OIDC Authentik
   - [x] [Opérateur forgejo](https://batleforc.github.io/weebo-forgejo/) pour gérer les projets et les utilisateurs (org batleforc-org, groupe Authentik batleforc → team Owners)
@@ -117,13 +106,8 @@ description: "What's left to do ?"
   - [ ] podman build/run ?
   - [ ] CI/CD pipelines
   - [ ] Dev Environment
-- [x] Pare-feu Talos, posé le 2026-11-28 (`ADMIN_CIDRS` = poste admin + second serveur, IPv4 et /64 IPv6 ; chaîne `ingress` en `drop`). Historique : le nœud n'en avait aucun (`talosctl get nftableschains` vide), `ADMIN_CIDRS` n'ayant jamais été posé. etcd, kubelet, apiserver, apid, trustd et hubble écoutaient sur l'IP publique. Le 2026-11-21 : `ADMIN_CIDRS` manquant fait échouer le `up` (`ADMIN_CIDRS=none` pour s'en passer volontairement), règles ajoutées pour KubeArmor (32766/32767) et le DNS hôte (53, CoreDNS y forwarde). Preview : seuls les documents pare-feu s'ajoutent, pas de `machine.files`, pas de `reinstall`. Reste à poser `ADMIN_CIDRS` dans `.env` et à faire le `up`, une fois un chemin de secours Netbird vérifié :
-  - [x] Secours Netbird testé le 2026-11-28, après la pose du pare-feu. Extension Netbird du nœud (`wt0`, 100.64.45.25) : le meilleur secours, indépendant de Kubernetes. Il manque la policy d'accès Netbird admin → peer du nœud (tcp 50000/6443), puis tester `talosctl -e 100.64.45.25 version`
-  - [x] Exit node testé le 2026-11-28, passe. Exit node du cluster (pod `netbird/exit-node-ingress`) : son trafic arrive au nœud avec une IP de pod, que la règle `podSubnets` accepte sur apid et l'apiserver. À tester une fois le pare-feu posé (exit node actif, `talosctl version` sur `37.187.255.5`) : le client doit faire passer l'IP publique du nœud dans le tunnel alors que c'est aussi l'endpoint WireGuard de l'exit node. Tombe avec le cluster, donc pas un secours suffisant à lui seul
-  - [x] Reboot de test fait le 2026-11-28 à 20:40, juste après le `up` (valide le pare-feu, le démarrage, et applique les `extraArgs` d'etcd en attente)
 - [ ] CI de validation des PR (rendu, schémas, moindre privilège réseau, habilitations, doc, trivy, octodoctor, diff ArgoCD, versions en retard) : proposition dans `content/todo/ci.md`. `develop` n'a aucune protection de branche aujourd'hui
 - [ ] Signature des images (chantier pour plus tard) : cosign sans clé (OIDC GitHub, puis Forgejo Actions) sur les images maison, SBOM et provenance (le builder central de `todo/dev-env.md` peut les produire), vérification par une `ImageValidatingPolicy` Kyverno 1.20 en Audit puis Enforce, puis refus des images dont le rapport de scan angos (SARIF en referrer) a un CRITICAL
-- [x] Netbird du nœud, vérifié le 2026-11-28 : les déconnexions du Signal ne coupent pas l'accès, la session se rétablit seule. Constat d'origine : se déconnecte du Signal toutes les ~60 s (`RST_STREAM INTERNAL_ERROR`, `504 Gateway Timeout` sur le job stream), probablement un délai d'inactivité du proxy devant le management. À régler avant d'en faire le chemin de secours du pare-feu
 - [ ] Notes pour plus tard (CI/CD interne, build d'images BuildKit + kubedock, Stalwart) : `content/todo/dev-env.md`. Réflexion sur la documentation : `content/todo/documentation.md`
 - [ ] Mise en place [Talosctl-OIDC](https://github.com/qjoly/talosctl-oidc) pour l'administration du cluster (Talosctl + OIDC Authentik)
 

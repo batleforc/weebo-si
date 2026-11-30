@@ -1,6 +1,18 @@
 ---
-title: Policy / Kyverno
-description: "Weebo's policy / Kyverno setup"
+title: Règles / Kyverno
+description: "Kyverno et ses policies"
 ---
 
 > Le gendarme de weebo-si, il veille au bonne ordre et s'assure que vous n'oubliez rien !
+
+Kyverno tourne dans le namespace `hook`. Il ne fait ici que muter et générer, il ne valide rien.
+
+- Installation : `2.argo/helm/hook/main/templates/kyverno/kyverno.yaml` (Application `kyverno`).
+- Policies : `2.argo/helm/hook/sub/templates/`, dans le groupe `policies.kyverno.io`.
+  - `add-certificates-volume` : monte le bundle de CA `weebo.poc` dans les pods annotés `inject-certs: enabled`.
+  - `add-rustfs-tenant-ca` : la même chose pour la CA du tenant RustFS.
+  - `default-container-limits` : génère un `LimitRange` par namespace.
+- Les contrôleurs `cleanup` et `reports` sont désactivés, ainsi que tous les rapports.
+- Le namespace `vault-infra` est exclu des webhooks, pour casser un cycle d'admission avec le webhook de bank-vaults.
+
+Piège écrit dans `kyverno.yaml` : réactiver `reportsController` dès qu'une policy de validation est ajoutée. Sans lui, une policy qui échoue est invisible.

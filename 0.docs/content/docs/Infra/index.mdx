@@ -1,32 +1,15 @@
 ---
 title: Infrastructure
-description: "Weebo's infrastructure"
+description: "L'architecture de Weebo-SI : le socle, l'app of apps et le rôle de chaque composant"
 ---
 
-L'aspect "infrastructure" de Weebo est un ensemble de composants permettant de déployer et gérer les applications et services nécessaires au fonctionnement de Weebo.
+Weebo-SI est un cluster Kubernetes mono-nœud : Talos sur un serveur dédié OVH. Le déploiement se fait en trois couches.
 
-Au niveau macro, l'infrastructure est composée de plusieurs composants :
+1. `1.pulu-init` : Pulumi installe Talos, puis Cilium et Hubble.
+2. `1.pulu-conf` : Pulumi pose le pool d'IP du LoadBalancer Cilium, installe Argo CD et crée l'application racine `main`.
+3. `2.argo` : `main` rend `2.argo/app`, l'app of apps. Tout le reste est géré en GitOps.
 
-- [Kubernetes](https://kubernetes.io/) (via [Talos](https://talos.dev/)) pour l'orchestration des conteneurs
-- [Cilium](https://cilium.io/) pour la mise en réseau et la sécurité
-- [Authentik](https://goauthentik.io/) pour l'authentification et [Dex](https://dexidp.io/) pour l'authentification pour certain sous composants
-- [OpenBao](https://openbao.io/) pour le stockage des secrets et [BankVault](https://bankvaults.io/) pour la gestion d'OpenBao
-- [ArgoCD](https://argo-cd.readthedocs.io/) pour la gestion des déploiements via l'approche GitOps
-- [Cert-Manager](https://cert-manager.io/) pour la gestion des certificats et [Trust Manager](https://cert-manager.io/docs/trust/trust-manager/installation/) pour la propagation d'un bundle de confiance
-- [Longhorn](https://longhorn.io/) pour le stockage persistant et [LocalStorage](https://github.com/rancher/local-path-provisioner) pour certains edge cases
-- [Traefik](https://traefik.io/) pour l'ingress et le reverse proxy
-- [Kyverno](https://kyverno.io/) pour la gestion des policies et des hooks
-- [ProxyAuthK8S](https://github.com/batleforc/ProxyAuthK8S) pour la gestion de l'authentification kube (WIP)
-
-## Installation
-
-Cette partie infra est déployée a la fois via Pulumi et ArgoCD, mais l'approche GitOps est privilégiée pour la gestion globale de ce projet.
-
-Pulumi est utilisé pour orchestrer le déploiement et le provisionnement de l'infrastructure, cette partit couvre:
-
-- Le déploiement de Talos sur les noeuds
-- La configuration de Cilium pour la mise en réseau et la sécurité
-- L'installation d'ArgoCD pour la gestion des déploiements via GitOps et la création de la premiére application ArgoCD `2.argo/app`
+`2.terra` contient du Terraform (`vault`, `auth`) exécuté dans le cluster par des Jobs PostSync d'Argo CD.
 
 ### Bootstrap Pulumi
 
@@ -46,26 +29,53 @@ graph TD
     Argo -.->|prend la main| Root
 ```
 
-Coté ArgoCD, l'application `2.argo/app` est responsable du déploiement de l'ensemble des composants de l'infrastructure, y compris Authentik, OpenBao, BankVault, Cert-Manager, Trust Manager, Longhorn et LocalStorage et bien plus.
-
 ### L'app of apps
 
-`2.argo/app` ne contient que des `Application` et les `AppProject` qui les cadrent. Chaque application pointe vers un chart du dépôt et reste activable depuis `values.yaml`.
+`2.argo/app` rend une `Application` par fichier de `2.argo/app/templates/*.yaml`. Chacune s'active dans `2.argo/app/values.yaml` (`<nom>.enabled`). Le chart rend aussi les `AppProject`, le ConfigMap CoreDNS, les thèmes d'Argo CD et de son Dex, le ClusterRoleBinding `weebo-admin-crb` et la RuntimeClass `youki`.
 
 ```mermaid
 graph LR
-    Root["Application main<br/>2.argo/app"] --> Proj["AppProjects<br/>infra / monitoring<br/>database / dev-base"]
+    Root["Application main<br/>2.argo/app"] --> Proj["AppProjects"]
 
-    Root -->|wave 0| LS["local-storage<br/>local-path-provisioner"]
-    Root -->|wave 1| Ing["ingress<br/>Traefik, cert-manager, trust-manager"]
-    Root -->|wave 1| Auth["auth<br/>Authentik + opérateur weebo-authentik, Dex"]
-    Root -->|wave 1| Vault["vault<br/>bank-vaults, OpenBao, External Secrets"]
-    Root -->|wave 1| Sto["storage<br/>Longhorn"]
-    Root -->|wave 1| Hook["hook<br/>Kyverno + policies"]
-    Root -->|wave 1| Vpn["vpn<br/>Netbird exit node"]
+    Root -->|wave 0| LS["local-storage"]
+    Root -->|wave 1| Ing["ingress"]
+    Root -->|wave 1| Auth["auth"]
+    Root -->|wave 1| Vault["vault"]
+    Root -->|wave 1| Sto["main-storage"]
+    Root -->|wave 1| Hook["hook"]
+    Root -->|wave 1| Vpn["vpn"]
+    Root -->|wave 1| KA["kubearmor"]
     Root -->|wave 1| Mon["monitoring"]
     Root -->|wave 1| Db["database"]
-    Root -->|wave 1| Dev["angos / batlehub"]
+    Root -->|wave 1| Angos["angos"]
+    Root -->|wave 1| Bh["batlehub"]
+    Root -->|wave 1| Fj["forgejo"]
+    Root -->|wave 1| Che["che"]
+    Root -->|wave 1| Portal["portal"]
+    Root -->|wave 2| Teams["catalog-teams"]
+    Root -.->|wave 1, désactivée| Mail["mail"]
 ```
 
-Les charts `ingress`, `auth`, `vault`, `hook` et `database` suivent tous le même découpage `main` / `sub` : `main` installe l'opérateur ou le chart amont, `sub` déclare les objets qui n'existent qu'une fois les CRD posées, dans une application synchronisée après.
+Toutes ces applications sont conditionnelles. Aujourd'hui seule `mail` est désactivée (`mail.enabled: false`).
+
+| Application | Rôle | Chart | Projet Argo CD |
+| --- | --- | --- | --- |
+| `local-storage` | local-path-provisioner | `2.argo/helm/local-storage` | `infra` |
+| `ingress` | Traefik, cert-manager, trust-manager, pages d'erreur | `2.argo/helm/ingress/main` | `infra` |
+| `auth` | authentik, opérateur weebo-authentik, Dex | `2.argo/helm/auth/main` | `infra` |
+| `vault` | bank-vaults, OpenBao, External Secrets | `2.argo/helm/vault/main` | `infra` |
+| `main-storage` | Longhorn et les CRD de snapshot | `2.argo/helm/storage` | `infra` |
+| `hook` | Kyverno et ses policies | `2.argo/helm/hook/main` | `infra` |
+| `vpn` | exit node netbird | `2.helm/netbird-exit-node` | `infra` |
+| `kubearmor` | KubeArmor | `2.argo/helm/kubearmor/main` | `security` |
+| `monitoring` | ClickStack, collecteurs OpenTelemetry, OBI | `2.argo/helm/monitoring` | `monitoring` |
+| `database` | opérateurs CloudNativePG, ClickHouse, MongoDB, Valkey et RustFS | `2.argo/helm/database/main` | `database` |
+| `angos` | registre OCI | `2.argo/helm/angos` | `dev-base` |
+| `batlehub` | registre de packages | `2.argo/helm/batlehub` | `dev-base` |
+| `forgejo` | forge git | `2.argo/helm/forgejo` | `dev-base` |
+| `che` | Eclipse Che, DevWorkspace, opérateur weebo-si-hardening | `2.argo/helm/che/main` | `dev` |
+| `portal` | portail weebo-portail et son opérateur de catalogue | `2.argo/helm/portal` | `portal` |
+| `catalog-teams` | namespaces de team du catalogue | `2.argo/helm/catalog-teams` | `catalog-teams` |
+| `mail` (désactivée) | Stalwart, messagerie interne | `2.argo/helm/mail` | `dev-base` |
+
+Les charts `ingress`, `auth`, `vault`, `hook`, `database`, `che` et `kubearmor` suivent le même découpage `main` / `sub` : `main` installe l'opérateur ou le chart amont, `sub` déclare les objets qui n'existent qu'une fois les CRD posées, dans une application synchronisée après.

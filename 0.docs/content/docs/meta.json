@@ -2,6 +2,7 @@
   "pages": [
     "index",
     "left-todo",
+    "journal",
     "archi",
     "Infra",
     "database",

@@ -1,5 +1,5 @@
 ---
-title: Bienvue sur Weebo-SI
+title: Bienvenue sur Weebo-SI
 description: |
   La documentation du projet Weebo-SI S3 !
 ---
@@ -15,56 +15,17 @@ Toujours dans l'objectif de creer un environnement `presque` parfait, on retrouv
 - [Fumadocs](https://www.fumadocs.dev/docs) : Outils de documentation
 - [Pulumi](https://www.pulumi.com/) : Outils d'infrastructure as code
 
+## Décisions prises
+
+- Isolation du lab : le lab déploie son propre authentik (`2.argo/helm/auth`), son OpenBao (`2.argo/helm/vault`) et son Argo CD (`1.pulu-conf`). Le VPN est un pair netbird (`2.helm/netbird-exit-node`).
+- Exposition : un Traefik en LoadBalancer, avec un middleware `vpn-only` pour les routes internes (`2.argo/helm/ingress/sub`). La séparation en deux Traefik est proposée par la [RFC 0006](/docs/rfc/0006-ingress-public-interne).
+- DNS : `weebo.poc` pour l'interne, réécrit vers Traefik par le CoreDNS du cluster (`2.argo/app/templates/dns/coredns.yaml`).
+- Règles et politique de sécurité : Kyverno (`2.argo/helm/hook`) et l'opérateur weebo-si-hardening (`2.argo/helm/che/main`).
+- PKI : la PKI d'OpenBao signe les certificats (ClusterIssuer `vault-issuer`), trust-manager propage le bundle `weebo.poc`, et une policy Kyverno le monte dans les pods annotés `inject-certs: enabled` (`2.argo/helm/hook/sub`).
+- Forge : une forge propre au lab, Forgejo (`2.argo/helm/forgejo`).
+- Coffre : OpenBao, opéré par bank-vaults.
+- Registre d'images : angos (`2.argo/helm/angos`).
+
 ## Question restante
 
-- Isolation du lab vis a vis de la prod ?
-  - Pour :
-    - Lab plus isolé, orienté die and retry and All in one,
-    - Pas de risque d'impact sur la prod
-  - Contre :
-    - Pas besoin de redéployer certaine brique comme l'authentification, le vpn(, le vault ?)
-    - Moins de ressource a gérer
-    - ArgoCD mutualisé pour la prod et le lab
-    - Moins de maintenance
-    - Plus de ressource pour le lab
-    - Authentification unifiée pour le lab et la prod mais restriction via groupes
-  - IN THE END : Authentik mutualisé, Sous Réseau VPN, Vault et Argo Séparé
-- Exposition du lab ?
-  - Pour :
-    - Accès plus simple pour les personnes extérieur a l'infra
-    - Plus de flexibilité pour les tests d'exposition
-  - Contre :
-    - Risque de sécurité
-    - Complexité de la configuration réseau
-    - Coût supplémentaire pour l'exposition
-    - Moins de contrôle sur les accès
-  - IN THE END: Expo Hybride avec ressources sécurisé si nécessaire
-- Dns
-  - All in lab.weebo.fr ?
-  - Duo weebo.poc et lab.weebo.fr ?
-  - Autre ?
-  - IN THE END: Duo Weebo.poc interne et 4.weebo.fr pour l'externe
-- Règles et politique de sécurité
-  - Hook maison basé sur rust ?
-  - OPA ?
-  - Kyverno ?
-  - IN THE END: Hybride Kyverno / Hook Maison
-- PKI
-  - Vault ?
-  - Injection automatique du certificat via Trust manager de Cert-Manager ? + combo hook ?
-  - Autre ?
-  - IN THE END:
-    - Trust Manager : Propagation du certificat (Vault / ROOTCA)
-    - Injection par HOOK Kyverno
-- Forge isolé pour le lab ou forge mutualisé ?
-  - Pour
-    - Facilité de tester des configuration magique
-    - Moins de risque d'impact sur la prod
-  - Contre
-    - Moins de ressource pour le lab
-    - Maintenance d'une forge en plus
-    - Moins de flexibilité pour les tests d'intégration avec la prod
-    - Risque de leak d'info pour certain cas
 - Kubevirt ? VirtInk ? Virtu !?
-- [OpenBao](https://github.com/bank-vaults/bank-vaults/issues/3543#issuecomment-3598061492) ! 
-- [Registry Docker](https://github.com/project-angos/angos/tree/main)

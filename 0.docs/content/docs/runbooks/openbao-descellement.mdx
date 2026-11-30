@@ -1,0 +1,147 @@
+---
+title: OpenBao scellé ou qui ne démarre pas
+description: "Après un redémarrage : lire l'état d'OpenBao, comprendre comment bank-vaults le descelle, quoi vérifier quand il ne le fait pas, et où sont les clés"
+---
+
+<Callout type="warn" title="Non rejoué : écrit depuis le code le 2026-11-30">
+Les commandes de lecture ont été lancées sur le cluster le 30/11/2026. Aucune panne n'a été provoquée : les étapes de réparation n'ont pas été rejouées.
+</Callout>
+
+Objectif : savoir en deux minutes si OpenBao est descellé, et sinon trouver ce qui bloque.
+
+Tant qu'OpenBao est scellé, les `SecretStore` ne lisent plus rien, cert-manager ne signe plus de certificat (`vault-issuer`) et le Job Terraform `terra-job-vault` échoue. Les Secrets Kubernetes déjà écrits restent en place : les applications qui tournent continuent de tourner.
+
+## Ce qu'il faut savoir avant
+
+- OpenBao est déclaré par une ressource `Vault` nommée `openbao`, dans le namespace `vault` (`2.argo/helm/vault/sub/templates/vaultInstance/instance.yaml`). L'opérateur bank-vaults (namespace `vault-operator`) en fait un StatefulSet `openbao`, à un seul pod : `openbao-0`.
+- Ce pod a deux conteneurs. `vault` est OpenBao. `bank-vaults` est le descelleur : il lit les clés dans un Secret Kubernetes et descelle tout seul, à chaque démarrage.
+- **Les clés sont dans le Secret `openbao-unseal-keys`, namespace `vault`.** Il contient 5 clés (`vault-unseal-0` à `vault-unseal-4`, il en faut 3) et le root token (`vault-root`).
+- Ce Secret n'existe que dans etcd. Il n'y a pas de copie hors du nœud (décision du 30/11/2026). Un snapshot etcd le contient.
+- Les données d'OpenBao (raft) sont sur le PVC `vault-raft`, en `local-path`, donc sur le disque `/var` du nœud.
+- Un pod du namespace `vault` passe par deux webhooks d'admission en `failurePolicy: Fail` : Kyverno (namespace `hook`) et le webhook Vault (namespace `vault-infra`). Si `openbao-0` doit être **recréé**, les deux doivent tourner. Un simple redémarrage du nœud ne recrée pas le pod : le kubelet relance celui qui existe.
+
+<Callout type="error" title="Ne jamais supprimer openbao-unseal-keys">
+Sans ce Secret, les données du PVC `vault-raft` sont illisibles, pour toujours. bank-vaults ne le recrée que pour un OpenBao vide.
+</Callout>
+
+## Étapes
+
+1. **Lire l'état du pod.**
+
+   ```sh
+   task k -- -n vault get pods
+   ```
+
+   Attendu : `openbao-0` en `2/2 Running`. Le conteneur `vault` n'est prêt que descellé. Donc :
+
+   - `2/2` : OpenBao est descellé. Passer à l'étape 5 ;
+   - `1/2` : OpenBao tourne mais reste scellé. Étape 2 ;
+   - `Pending`, `Init` ou pas de pod : étape 4.
+
+2. **Lire le journal du descelleur.**
+
+   ```sh
+   task k -- -n vault logs openbao-0 -c bank-vaults --tail=20
+   ```
+
+   Un démarrage normal se termine par ces lignes (relevées le 28/11/2026) :
+
+   ```text
+   INFO vault is already initialized, skipping raft join
+   INFO vault is sealed, unsealing
+   INFO successfully unsealed vault
+   ```
+
+   Si la dernière ligne est une erreur, elle dit en général laquelle des vérifications de l'étape 3 échoue.
+
+3. **Vérifier ce dont le descelleur a besoin.**
+
+   Le Secret des clés existe et porte 7 clés :
+
+   ```sh
+   task k -- -n vault get secret openbao-unseal-keys
+   ```
+
+   Attendu : `DATA 7`. Cette commande n'affiche aucune valeur.
+
+   Le volume des données est attaché :
+
+   ```sh
+   task k -- -n vault get pvc vault-raft
+   ```
+
+   Attendu : `Bound`.
+
+   OpenBao lui-même n'est pas en erreur :
+
+   ```sh
+   task k -- -n vault logs openbao-0 -c vault --tail=50
+   ```
+
+   Si tout est en ordre et qu'OpenBao reste scellé, relancer le pod. Vérifier d'abord que les deux webhooks tournent, sinon le pod ne sera pas recréé :
+
+   ```sh
+   task k -- -n vault-infra get pods
+   task k -- -n hook get pods
+   task k -- -n vault delete pod openbao-0
+   task k -- -n vault get pods -w
+   ```
+
+   Attendu : `openbao-0` revient en `2/2 Running` en une à deux minutes.
+
+4. **Le pod n'existe pas ou ne démarre pas.**
+
+   ```sh
+   task k -- -n vault describe pod openbao-0
+   task k -- -n vault get events --sort-by=.lastTimestamp
+   task k -- -n vault get vault openbao
+   task k -- -n vault-operator get pods
+   task k -- -n vault-operator logs deploy/vault-operator --tail=50
+   ```
+
+   Les causes à chercher, dans l'ordre :
+
+   - un événement `failed calling webhook` : un des deux webhooks d'admission ne répond pas. Voir [Argo CD bloqué](/docs/runbooks/argocd-bloque#cas-3--des-webhooks-dadmission-bloquent-tout) ;
+   - le PVC `vault-raft` en `Pending` : le provisioner `local-path` (Application `local-storage`) ne tourne pas ;
+   - l'opérateur `vault-operator` absent ou en erreur : c'est lui qui crée le StatefulSet.
+
+5. **Vérifier que le reste suit.**
+
+   ```sh
+   task k -- get secretstore,clustersecretstore -A
+   task k -- get externalsecret -A
+   task k -- get clusterissuer vault-issuer
+   ```
+
+   Attendu : tous les stores en `Valid` / `True`, les ExternalSecrets en `SecretSynced`, l'issuer en `True`. Un store peut rester en erreur quelques minutes après le descellement : il se rétablit seul.
+
+   Pour interroger OpenBao directement, si l'ingress `vault.weebo.poc` répond :
+
+   ```sh
+   task vault -- status -tls-skip-verify
+   ```
+
+   Attendu : `Sealed false`. Attention : `task vault` affiche le root token dans le terminal (la commande n'est pas en `silent`).
+
+## Où sont les clés
+
+| Quoi | Où | Comment le lire |
+| --- | --- | --- |
+| Clés de descellement | Secret `vault/openbao-unseal-keys`, clés `vault-unseal-0` à `vault-unseal-4` | ne pas les afficher sans besoin |
+| Root token | même Secret, clé `vault-root` | `task vault:pwd` (l'affiche en clair) |
+| CA du listener OpenBao | Secret `vault/openbao-tls` | `task vault:get-ca` écrit `.tmp/vault-ca.crt` |
+
+Le root token de ce Secret est aussi celui que le Job Terraform monte (`2.terra/vault/job.yaml`).
+
+## Retour arrière
+
+Les étapes 1, 2, 4 et 5 ne font que lire. La seule action est la suppression du pod à l'étape 3 : le StatefulSet le recrée, il n'y a rien à annuler.
+
+Si le pod n'est pas recréé parce qu'un webhook refuse, ne pas insister : traiter d'abord les webhooks.
+
+## À confirmer
+
+- **Descellement à la main.** Si bank-vaults ne descelle pas alors que les clés sont là, la commande serait un `bao operator unseal` dans le conteneur `vault`, trois fois, avec trois clés du Secret. Jamais essayé ici : l'adresse et la CA à passer à `bao` dans ce conteneur ne sont pas connues.
+- **Perte du Secret des clés avec des données encore présentes.** Aucune procédure. À ce jour, la seule copie est dans un snapshot etcd.
+- **Service sans endpoint au premier démarrage.** Le commentaire de `instance.yaml` (`raftLeaderAddress: "self"`) décrit un blocage à l'initialisation : le Service n'a pas d'endpoint tant qu'OpenBao est scellé, et Cilium répond `EPERM`. Le journal du 28/11 montre que sur une instance déjà initialisée le descelleur passe (`skipping raft join`). Le cas d'une instance vide est celui de la [reconstruction](/docs/runbooks/reconstruction).
+- **`task vault` sans ingress.** La tâche vise `https://vault.weebo.poc`. L'adresse `localhost:8200` de `task vault:forward` est en commentaire dans `0.task/vault.yaml` : pas de chemin testé quand Traefik est en panne.

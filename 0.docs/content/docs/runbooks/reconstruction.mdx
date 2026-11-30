@@ -1,0 +1,172 @@
+---
+title: Reconstruire la plateforme à blanc
+description: "Repartir d'un serveur vide : Talos, Cilium, Argo CD, OpenBao, puis tout le reste"
+---
+
+<Callout type="warn" title="Non rejoué : écrit depuis le code le 2026-11-30">
+Cette procédure n'a jamais été déroulée de bout en bout. Chaque étape vient de la lecture de `1.pulu-init`, `1.pulu-conf`, `2.argo` et `2.terra`. La première exécution doit se faire sur une machine jetable, et ses écarts corrigés ici.
+</Callout>
+
+Objectif : retrouver une plateforme qui tourne à partir d'un serveur vide.
+
+**Ce que cette page ne rend pas.** Les sauvegardes sont dans le RustFS du nœud (décision du 30/11/2026 : pas de copie hors du nœud, c'est un lab). Deux cas :
+
+- **Disques perdus** : la plateforme revient vide. Dépôts Forgejo, comptes Authentik, paquets batlehub, secrets d'OpenBao : tout est recréé, rien n'est retrouvé.
+- **Disques intacts, cluster cassé** : même procédure, puis [Restaurer une sauvegarde](/docs/runbooks/restauration) pour les données.
+
+## Avant de commencer
+
+1. **Les outils.** `mise install` à la racine du dépôt. Les versions de `talosctl`, `kubectl`, `pulumi`, `helm` et `go` sont figées dans `mise.toml`.
+
+2. **Les secrets du poste.** `fnox.toml` liste ce que les programmes Pulumi lisent : `SERVER_NAME`, `DNS_NAME`, `DNS_ALT_NAME`, les quatre `OVH_*`, `NETBIRD_*`, `OIDC_*`. `ADMIN_CIDRS` est obligatoire aussi (les adresses autorisées sur l'API Talos et Kubernetes) : sans lui `pulunit:up` refuse de partir.
+
+3. **Le state Pulumi.** Il vit dans `.tmp/pulumi`, sur le poste. Il contient la PKI de Talos.
+
+   - Le poste l'a encore : rien à faire.
+   - Le poste est perdu mais le cluster répond : `task pulu:restore` extrait la copie du Secret `kube-system/pulumi-state-backup` dans `.tmp/pulumi-restore`. La vérifier, puis la copier dans `.tmp/pulumi`.
+   - Les deux sont perdus : on repart d'un state vide (`task pulunit:init`). Les anciens kubeconfig et talosconfig ne valent plus rien.
+
+4. **La garde contre l'effacement.** La réinstallation OVH est protégée dans le state (`Protect` et `IgnoreChanges`, `1.pulu-init/main.go`) : un `up` ordinaire ne réinstalle jamais le serveur. Avec un state existant, une réinstallation voulue se demande explicitement :
+
+   ```sh
+   task pulunit:base -- stack --show-urns | grep reinstallTalos
+   task pulunit:base -- state unprotect '<urn>'
+   task pulunit:base -- up --replace '<urn>'
+   ```
+
+   Les secrets Talos (`secrets`) sont protégés de la même façon. Les laisser : la PKI reste la même, les kubeconfig aussi.
+
+   <Callout type="error">
+   `up --replace` sur cette ressource efface le disque du seul nœud. Ne jamais lancer `pulumi refresh` sur `1.pulu-init` : un identifiant de schematic recalculé par la factory suffit à proposer ce remplacement.
+   </Callout>
+
+## Étapes
+
+1. **Dire à Pulumi que la plateforme n'est pas encore là.**
+
+   ```sh
+   task puluconf:base -- config set deployed false
+   ```
+
+   Avec `deployed: true` (la valeur commitée), Argo CD démarre sans compte `admin` et avec un ingress qui attend Authentik et l'émetteur de certificats : ni l'un ni l'autre n'existe sur un cluster neuf.
+
+   Vérifier : `1.pulu-conf/Pulumi.dev.yaml` contient `0.pulumi-conf:deployed: "false"`. Ne pas commiter ce changement.
+
+2. **Installer Talos et Cilium.**
+
+   ```sh
+   task pulunit:up
+   ```
+
+   Pulumi réinstalle le serveur avec l'image Talos, applique la configuration, amorce etcd, écrit `0.config/kubeconfig.yaml` et le talosconfig, puis installe Cilium.
+
+   Vérifier :
+
+   ```sh
+   task k -- get nodes
+   task k -- -n kube-system get pods
+   ```
+
+   Attendu : le nœud `Ready`, les pods Cilium `Running`.
+
+3. **Installer Argo CD et l'application racine.**
+
+   ```sh
+   task puluconf:up
+   ```
+
+   Pulumi crée le pool d'adresses Cilium, installe le chart `argo-cd`, crée le projet `bootstrap` (large, le temps du premier passage) puis l'Application `main`, qui rend `2.argo/app`. La première synchronisation de `main` remplace le projet `bootstrap` par sa définition de `2.argo/app/values.yaml`.
+
+   Vérifier :
+
+   ```sh
+   task k -- -n argocd get appprojects
+   task k -- -n argocd get applications
+   ```
+
+   Attendu : `main` en `Synced`, puis les autres Applications qui apparaissent. Si `main` reste en erreur « not permitted in project », voir [Argo CD bloqué](/docs/runbooks/argocd-bloque).
+
+4. **Ouvrir Argo CD sans ingress.** Le compte `admin` existe tant que `deployed` est à `false` : `task argo:pwd` donne son mot de passe, l'accès se fait par port-forward ([Déploiement / ArgoCD](/docs/Infra/argo)).
+
+5. **Laisser OpenBao s'initialiser.** L'opérateur bank-vaults crée l'instance, l'initialise et la descelle seul. Les clés et le jeton root vont dans le Secret `vault/openbao-unseal-keys`. Sa configuration (`externalConfig`, `2.argo/helm/vault/sub`) pose le PKI racine, l'auth Kubernetes, et le rôle `terraform` dont le Job de l'étape suivante a besoin.
+
+   Vérifier :
+
+   ```sh
+   task k -- -n vault get pods
+   task k -- -n vault get secret openbao-unseal-keys
+   ```
+
+   Si le pod reste scellé ou ne démarre pas : [OpenBao scellé](/docs/runbooks/openbao-descellement).
+
+6. **Laisser Terraform remplir OpenBao, puis Authentik.** Deux Jobs PostSync, dans cet ordre :
+
+   - `terra-job-vault` (Application `terra-vault`) : policies, rôles, secrets générés, PKI intermédiaire. Il se connecte avec son ServiceAccount sur le rôle `terraform`.
+   - `terra-job-authentik` (Application `terra-auth`) : groupes, fournisseur OIDC d'OpenBao. Il a besoin du rôle `auth` écrit par le premier.
+
+   Leur state est dans les Secrets `vault/tfstate-default-vault` et `auth/tfstate-default-authentik`.
+
+   Vérifier :
+
+   ```sh
+   task k -- -n vault logs job/terra-job-vault | tail -5
+   task k -- -n auth logs job/terra-job-authentik | tail -5
+   ```
+
+   Attendu : `Apply complete!` dans les deux. Un Job parti trop tôt échoue sur la connexion à OpenBao puis réessaie ; s'il a épuisé ses essais, resynchroniser son Application.
+
+7. **Écrire les secrets que personne ne génère.** Deux tâches de `0.task/vault.yaml` :
+
+   ```sh
+   task vault:vpn TOKEN=<clé d'installation netbird>
+   task vault:ntfy
+   ```
+
+8. **Attendre le reste.** Les Applications se déploient par vagues. Suivre :
+
+   ```sh
+   task k -- -n argocd get applications \
+     -o custom-columns=NOM:.metadata.name,SYNC:.status.sync.status,SANTE:.status.health.status
+   ```
+
+   Attendu : tout en `Synced` / `Healthy`. `task argo:orphans` ne doit lister que `main`.
+
+9. **Basculer sur l'accès normal.** Une fois Authentik joignable et l'émetteur `vault-issuer` prêt :
+
+   ```sh
+   task puluconf:base -- config set deployed true
+   task puluconf:up
+   ```
+
+   Le compte `admin` d'Argo CD disparaît, l'ingress est activé, la connexion passe par Authentik.
+
+   Vérifier : `https://argo.weebo.poc` répond avec un certificat de la PKI interne.
+
+10. **Refaire les accès du poste.**
+
+    ```sh
+    task vault:trust-intermediate
+    task create-kubeconfig-oidc
+    ```
+
+11. **Vérifier la copie du state.** `pulunit:up` et `puluconf:up` l'ont déjà faite :
+
+    ```sh
+    task k -- -n kube-system get secret pulumi-state-backup
+    ```
+
+12. **Disques intacts seulement : restaurer les données.** [Restaurer une sauvegarde](/docs/runbooks/restauration), base par base.
+
+## Retour arrière
+
+Il n'y en a pas : la procédure part d'un serveur vide. Une étape qui échoue se corrige et se relance, `pulunit:up` et `puluconf:up` sont rejouables.
+
+## À confirmer
+
+Points que la lecture du code ne tranche pas, à noter au premier passage réel :
+
+- l'ordre exact dans lequel `main` et le projet `bootstrap` se stabilisent à l'étape 3 (le projet créé par Pulumi n'a jamais servi) ;
+- le temps que met bank-vaults à poser le rôle `terraform`, et si `terra-job-vault` l'attend dans ses cinq essais ;
+- la liste complète des secrets à écrire à la main à l'étape 7 : seuls ceux qui ont une tâche sont cités ;
+- la valeur de `deployed` au moment où l'ingress d'Argo CD devient utilisable (Authentik prêt, ou seulement `vault-issuer`) ;
+- le chemin sans le poste d'origine : `pulu:restore` suppose un cluster qui répond encore.

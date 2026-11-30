@@ -1,6 +1,16 @@
 ---
 title: Réseau / Cilium
-description: "Weebo's network / Cilium setup"
+description: "Le réseau du cluster : Cilium et Hubble"
 ---
 
 > Le coeur de notre réseau, ton voisin ne t'entendra jamais sans son accord !
+
+Cilium est le CNI du cluster. Il remplace kube-proxy, route en tunnel VXLAN, en IPv4 et IPv6, et fournit le LoadBalancer (LB IPAM). Hubble, son relay et son UI sont activés.
+
+- Installation : `1.pulu-init/main.go` (ressources `cilium.NewInstall` et `cilium.NewHubble`), avec les valeurs de `1.pulu-init/cilium-values.yaml`.
+- Pool d'IP du LoadBalancer : `CiliumLoadBalancerIPPool` créé par `1.pulu-conf/main.go`.
+- Politiques réseau : des `CiliumNetworkPolicy` rendues par `2.helm/weebo-base` depuis la clé `ciliumNetworkPolicies` des `values.yaml` de chaque chart. Les flux autorisés sont dessinés dans [Flux réseau](/docs/security/network-flows).
+- Métriques : Hubble et l'opérateur n'écoutent que sur `127.0.0.1`, car ces pods sont sur le réseau de l'hôte.
+- CLI : `task c -- ...` lance `cilium`.
+
+Piège écrit dans `cilium-values.yaml` : ce fichier est toute la release. `main.go` met à jour avec `Reset`, donc Helm repart des valeurs par défaut du chart plus ce fichier. Une clé absente du fichier disparaît au prochain `up`.
