@@ -1,4 +1,14 @@
 terraform {
+  # State in a Secret of this namespace (tfstate-default-authentik), locked by a
+  # Lease, instead of a file on a local-path volume: nothing to lose with the
+  # volume, and it travels with etcd. The Job's ServiceAccount gets the rights
+  # in rbac.yaml.
+  backend "kubernetes" {
+    secret_suffix     = "authentik"
+    namespace         = "auth"
+    in_cluster_config = true
+  }
+
   required_providers {
     authentik = {
       source  = "goauthentik/authentik"

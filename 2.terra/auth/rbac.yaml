@@ -1,0 +1,42 @@
+# What terraform's `kubernetes` backend needs to keep its state in this
+# namespace (terra-map/main.tf): one Secret and one Lease, by name. `create`
+# cannot be narrowed to a name, and neither can `list`, which the backend
+# calls to enumerate its workspaces: that one lets this ServiceAccount read
+# every Secret of the namespace, which is why the Job has one of its own.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: "terra-job-authentik"
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: "terra-job-authentik-state"
+rules:
+  - apiGroups: [""]
+    resources: ["secrets"]
+    verbs: ["create", "list"]
+  - apiGroups: [""]
+    resources: ["secrets"]
+    resourceNames: ["tfstate-default-authentik"]
+    verbs: ["get", "update", "patch", "delete"]
+  - apiGroups: ["coordination.k8s.io"]
+    resources: ["leases"]
+    verbs: ["create"]
+  - apiGroups: ["coordination.k8s.io"]
+    resources: ["leases"]
+    resourceNames: ["lock-tfstate-default-authentik"]
+    verbs: ["get", "update", "patch", "delete"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: "terra-job-authentik-state"
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: "terra-job-authentik-state"
+subjects:
+  - kind: ServiceAccount
+    name: "terra-job-authentik"
+    namespace: "auth"

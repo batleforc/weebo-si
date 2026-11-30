@@ -4,31 +4,30 @@ resource "authentik_provider_oauth2" "vault" {
   invalidation_flow  = data.authentik_flow.default-invalidation-flow.id
   authorization_flow = data.authentik_flow.default-authorization-flow.id
   signing_key        = data.authentik_certificate_key_pair.generated.id
+  # Each URL once, with the type spelled out: authentik stores four entries and
+  # fills `redirect_uri_type` itself, so the shorter form planned an update on
+  # every run.
   allowed_redirect_uris = [
     {
-      matching_mode = "strict",
-      url           = "https://vault.weebo.poc/ui/vault/auth/authentik/oidc/callback",
+      matching_mode     = "strict",
+      redirect_uri_type = "authorization",
+      url               = "https://vault.weebo.poc/ui/vault/auth/authentik/oidc/callback",
     },
     {
-      matching_mode = "strict",
-      url           = "https://vault.weebo.poc/authentik/callback",
+      matching_mode     = "strict",
+      redirect_uri_type = "authorization",
+      url               = "https://vault.weebo.poc/authentik/callback",
     },
     {
-      matching_mode = "strict",
-      url           = "https://vault.weebo.poc/ui/vault/auth/authentik/oidc/callback",
+      matching_mode     = "strict",
+      redirect_uri_type = "authorization",
+      url               = "http://localhost:8250/authentik/callback",
     },
     {
-      matching_mode = "strict",
-      url           = "https://vault.weebo.poc/authentik/callback",
+      matching_mode     = "strict",
+      redirect_uri_type = "authorization",
+      url               = "http://localhost:8250/oidc/callback",
     },
-    {
-      matching_mode = "strict",
-      url           = "http://localhost:8250/authentik/callback",
-    },
-    {
-      matching_mode = "strict",
-      url           = "http://localhost:8250/oidc/callback",
-    }
   ]
   property_mappings = [
     data.authentik_property_mapping_provider_scope.scope-email.id,
