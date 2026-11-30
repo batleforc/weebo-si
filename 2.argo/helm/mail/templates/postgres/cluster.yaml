@@ -22,3 +22,6 @@ spec:
       # from generating a `stalwart-app` Secret of its own.
       secret:
         name: stalwart-pg-cred
+  {{- include "weebo-base.cnpgClusterSpec" (dict "cluster" "stalwart" "backup" .Values.backup) | nindent 2 }}
+
+{{ include "weebo-base.cnpgBackup" (dict "ctx" . "cluster" "stalwart" "secretStore" "cred-store" "backup" .Values.backup) }}

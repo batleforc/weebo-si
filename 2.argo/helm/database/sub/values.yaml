@@ -65,6 +65,8 @@ s3:
         vaultKey: batlehub/backup
       - name: authentik-backup
         vaultKey: auth/backup
+      - name: mail-backup
+        vaultKey: mail/backup
       # Stalwart's BlobStore (2.argo/helm/mail), keys in mv/mail/s3.
       - name: mail
 

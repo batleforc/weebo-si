@@ -10,12 +10,14 @@ generatorOptions:
 resources:
   - job.yaml
   - volume.yaml
+  - rbac.yaml
 
 configMapGenerator:
   - name: terra-vault-config
     namespace: vault
     files:
       - ./terra-map/main.tf
+      - ./terra-map/.terraform.lock.hcl
       - ./terra-map/auth-base.tf
       - ./terra-map/auth-bootstrap.tf
       - ./terra-map/dex-bootstrap.tf

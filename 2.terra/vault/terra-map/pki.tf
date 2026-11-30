@@ -130,7 +130,7 @@ resource "vault_pki_secret_backend_role" "intermediate_role" {
   key_bits         = 4096
   allowed_domains  = ["weebo.poc", "mail.svc.cluster.local"]
   allow_subdomains = true
-  require_cn = false
+  require_cn       = false
 }
 
 # Noms publics que le cluster sert lui-meme a la place de leur origine :

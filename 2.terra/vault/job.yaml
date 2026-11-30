@@ -10,38 +10,42 @@ spec:
     metadata:
       annotations:
         inject-certs: "enabled"
-        vault.security.banzaicloud.io/vault-addr: "https://vault.vault:8200"
-        vault.security.banzaicloud.io/vault-role: "auth"
-        vault.security.banzaicloud.io/vault-path: "kubernetes"
-        vault.security.banzaicloud.io/vault-tls-secret: "vault-tls"
     spec:
+      # Its own ServiceAccount, for the state Secret alone (rbac.yaml).
+      serviceAccountName: "terra-job-vault"
       containers:
         - name: terraform
           image: hashicorp/terraform:1.17.2
           imagePullPolicy: IfNotPresent
+          # The lock file comes from Git with the .tf files, so `init` installs
+          # the versions that were reviewed and nothing newer.
+          #
+          # The `if`: a one-time move of the state from this volume to the
+          # Secret of the `kubernetes` backend (terra-map/main.tf). terraform
+          # empties the file once copied (rehearsed with 1.17.2), so a later
+          # run takes the other branch and can never push a stale copy over
+          # the live state. To remove with the volume, once this has run.
           command:
             - /bin/sh
             - "-c"
             - |
-              set -x
+              set -eux
               cd /terraform
-              touch anotherNameThatSoundNothing.tf
-              rm -rf *.tf
-              cp /scripts/*.tf .
-              terraform init --upgrade
-              terraform apply -auto-approve
-          env:
-            - name: TF_VAR_vault_addr
-              value: "https://openbao.vault:8200"
+              rm -f ./*.tf
+              cp /scripts/*.tf /scripts/.terraform.lock.hcl .
+              if [ -s terraform.tfstate ]; then
+                terraform init -input=false -lockfile=readonly -migrate-state -force-copy
+              else
+                terraform init -input=false -lockfile=readonly
+              fi
+              terraform apply -input=false -auto-approve
           volumeMounts:
-            - mountPath: terraform
+            - mountPath: /terraform
               name: terra-job
             - mountPath: /scripts
               name: "script-vol"
             - mountPath: /etc/ssl/vault
               name: vault-tls
-            - mountPath: /var/run/vault
-              name: vault-token
       restartPolicy: Never
       volumes:
         - name: "script-vol"
@@ -53,9 +57,6 @@ spec:
         - name: vault-tls
           secret:
             secretName: "openbao-tls"
-        - name: vault-token
-          secret:
-            secretName: "openbao-unseal-keys"
 ---
 apiVersion: batch/v1
 kind: Job

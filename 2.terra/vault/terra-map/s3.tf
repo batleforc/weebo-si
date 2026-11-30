@@ -94,6 +94,7 @@ locals {
     forgejo  = "forgejo"
     batlehub = "batlehub"
     auth     = "authentik"
+    mail     = "mail"
   }
 }
 

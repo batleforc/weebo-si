@@ -70,6 +70,18 @@ postgres:
     size: 10Gi
     storageClassName: longhorn
 
+# The database's backups, as for forgejo-pg (2.argo/helm/forgejo/values.yaml
+# documents the keys): WAL and a nightly base backup into `mail-backup`, a
+# bucket of its own (2.argo/helm/database/sub, s3.mainInstance.creds) whose
+# keys are mv/mail/backup (2.terra/vault/terra-map/s3.tf).
+backup:
+  enabled: true
+  bucket: mail-backup
+  vaultKey: mv/mail/backup
+  pg:
+    schedule: "0 0 2 * * *"
+    retention: 7d
+
 # ── Blobs ────────────────────────────────────────────────────────────────────
 # The BlobStore singleton, set by the bootstrap plan: messages and files go to
 # the RustFS tenant (bucket, user and policy from `- name: mail` in
