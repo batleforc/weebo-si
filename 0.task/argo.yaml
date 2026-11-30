@@ -29,3 +29,16 @@ tasks:
       KUBECONFIG: 0.config/kubeconfig.yaml
     cmds:
       - argocd login argo.batleforc.fr --sso
+  orphans:
+    desc: "Liste les Applications du cluster que le dépôt ne rend pas (sous-chart retiré, jamais élagué)"
+    # The top-level Applications do not prune, so a sub-Application removed
+    # from a chart stays in the cluster and nothing says so. Expected in the
+    # list: `main` (1.pulu-conf) and the per-user ones (che-user-*, *-external-config).
+    silent: true
+    env:
+      KUBECONFIG: 0.config/kubeconfig.yaml
+    cmds:
+      - python3 -I 0.task/scripts/ci_render.py .tmp/rendered >/dev/null
+      - |
+        grep -hv '^---' .tmp/rendered/*.yaml | jq -r 'select(.kind=="Application") | .metadata.name' | sort -u > .tmp/rendered/apps.txt
+        kubectl -n argocd get applications -o name | sed 's|.*/||' | sort | comm -13 .tmp/rendered/apps.txt -

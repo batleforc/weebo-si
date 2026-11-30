@@ -21,6 +21,11 @@ tasks:
     desc: "Update the infrastructure by running pulumi up"
     cmds:
       - task pulunit:base -- up
+      # The state is the only copy of what this stack knows (for pulunit, the
+      # Talos PKI): keep one in the cluster too. Not fatal, the API may still
+      # be restarting after a machine config change.
+      - task: :pulu:backup
+        ignore_error: true
   # Get AUTHENTIK_URL from vault and export it as an environment variable for the pulumi stack
   vault:OIDC_URL:
     desc:
@@ -55,5 +60,5 @@ tasks:
       - |
         unset OIDC_ISSUER_URL
         unset OIDC_CLIENT_ID
-        sed -i '/export OIDC_ISSUER_URL/d' .env
-        sed -i '/export OIDC_CLIENT_ID/d' .env
+        sed -i '/^OIDC_ISSUER_URL=/d' .env
+        sed -i '/^OIDC_CLIENT_ID=/d' .env

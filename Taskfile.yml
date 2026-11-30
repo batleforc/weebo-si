@@ -32,6 +32,28 @@ tasks:
     aliases: [kmor, karmor]
     cmds:
       - karmor {{ .CLI_ARGS }}
+  # The Pulumi states live in .tmp/pulumi, on one workstation. The copy goes to
+  # the cluster, so losing either machine leaves the other. Server-side apply:
+  # a client-side one would write the whole archive a second time in the
+  # last-applied annotation and hit its size limit.
+  # shortcut: not encrypted beyond the Secret itself, kube-system readers are cluster-admin already; add age if that stops being true.
+  pulu:backup:
+    desc: "Copie les states Pulumi (.tmp/pulumi) dans le Secret kube-system/pulumi-state-backup"
+    silent: true
+    env:
+      KUBECONFIG: 0.config/kubeconfig.yaml
+    cmds:
+      - tar -C .tmp/pulumi -czf .tmp/pulumi-state.tgz --exclude='*.bak*' .pulumi/stacks .pulumi/meta.yaml
+      - kubectl -n kube-system create secret generic pulumi-state-backup --from-file=pulumi-state.tgz=.tmp/pulumi-state.tgz --dry-run=client -o yaml | kubectl apply --server-side --force-conflicts -f -
+  pulu:restore:
+    desc: "Extrait la copie des states Pulumi dans .tmp/pulumi-restore (ne touche pas .tmp/pulumi)"
+    silent: true
+    env:
+      KUBECONFIG: 0.config/kubeconfig.yaml
+    cmds:
+      - mkdir -p .tmp/pulumi-restore
+      - kubectl -n kube-system get secret pulumi-state-backup -o jsonpath='{.data.pulumi-state\.tgz}' | base64 -d | tar -C .tmp/pulumi-restore -xzf -
+      - echo "States extraits dans .tmp/pulumi-restore/.pulumi ; a copier dans .tmp/pulumi apres verification."
   kubectl:
     desc: "Run kubectl commands on the cluster"
     silent: true

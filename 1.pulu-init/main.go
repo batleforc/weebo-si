@@ -245,7 +245,6 @@ func main() {
 		})
 
 		qcow2Url := urlResult.SchematicId().ApplyT(func(schematicId string) (string, error) {
-			ctx.Export("schematicId", pulumi.String(schematicId))
 			return fmt.Sprintf("https://factory.talos.dev/image/%s/%s/%s-amd64.qcow2", schematicId, talosInstallVersion, platform), nil
 		}).(pulumi.StringOutput)
 
@@ -298,7 +297,10 @@ func main() {
 			return err
 		}
 
-		secrets, err := machine.NewSecrets(ctx, "secrets", nil)
+		// The cluster's PKI and tokens: replaced, every certificate and
+		// kubeconfig in use is void. Protected so only a deliberate
+		// `pulumi state unprotect` can let that happen.
+		secrets, err := machine.NewSecrets(ctx, "secrets", nil, pulumi.Protect(true))
 		if err != nil {
 			return err
 		}

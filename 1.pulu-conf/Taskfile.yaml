@@ -19,3 +19,8 @@ tasks:
     desc: "Update the infrastructure by running pulumi up"
     cmds:
       - task puluconf:base -- up
+      # The state is the only copy of what this stack knows (for pulunit, the
+      # Talos PKI): keep one in the cluster too. Not fatal, the API may still
+      # be restarting after a machine config change.
+      - task: :pulu:backup
+        ignore_error: true

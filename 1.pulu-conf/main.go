@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/ovh/pulumi-ovh/sdk/v2/go/ovh/dedicated"
+	"github.com/pulumi/pulumi-kubernetes/sdk/v4/go/kubernetes/apiextensions"
 	corev1 "github.com/pulumi/pulumi-kubernetes/sdk/v4/go/kubernetes/core/v1"
 	helmv4 "github.com/pulumi/pulumi-kubernetes/sdk/v4/go/kubernetes/helm/v4"
 	metav1 "github.com/pulumi/pulumi-kubernetes/sdk/v4/go/kubernetes/meta/v1"
@@ -105,17 +106,6 @@ func main() {
 								"cidr": serverNetwork.Routing.Ipv6.Ip,
 							},
 						},
-					},
-				}),
-				pulumi.Any(map[string]interface{}{
-					"apiVersion": "cilium.io/v2alpha1",
-					"kind":       "CiliumL2AnnouncementPolicy",
-					"metadata": map[string]interface{}{
-						"name": "policy1",
-					},
-					"spec": map[string]interface{}{
-						"externalIPs":     true,
-						"loadBalancerIPs": true,
 					},
 				}),
 			},
@@ -413,6 +403,44 @@ g, weebo_admin, role:readonly`),
 			}
 		}
 
+		// `main` lives in the `bootstrap` project, which `main` itself renders
+		// (2.argo/app/values.yaml): on a new cluster neither can come first, and
+		// Argo CD refuses the Application as "not permitted in project". So the
+		// project is born here, wide open, and the first sync of `main` narrows
+		// it to what Git says -- nothing to keep in step between the two.
+		// Only while the stack is not `deployed`: on a running cluster Argo CD
+		// owns the project and this must never widen it again. RetainOnDelete,
+		// because flipping `deployed` drops the resource from this stack and
+		// must leave the project in the cluster.
+		appDeps := []pulumi.Resource{argocd}
+		if !deployed {
+			bootstrapProject, err := apiextensions.NewCustomResource(ctx, "argoCDBootstrapProject", &apiextensions.CustomResourceArgs{
+				ApiVersion: pulumi.String("argoproj.io/v1alpha1"),
+				Kind:       pulumi.String("AppProject"),
+				Metadata: &metav1.ObjectMetaArgs{
+					Name:      pulumi.String("bootstrap"),
+					Namespace: ns.Metadata.Name(),
+				},
+				OtherFields: map[string]interface{}{
+					"spec": map[string]interface{}{
+						"sourceRepos": []string{gitRepo},
+						"destinations": []map[string]interface{}{
+							{"server": "https://kubernetes.default.svc", "namespace": "*"},
+						},
+						"clusterResourceWhitelist": []map[string]interface{}{
+							{"group": "*", "kind": "*"},
+						},
+					},
+				},
+			}, pulumi.DependsOn([]pulumi.Resource{argocd}),
+				pulumi.RetainOnDelete(true),
+				pulumi.IgnoreChanges([]string{"spec"}))
+			if err != nil {
+				return fmt.Errorf("failed to create the bootstrap AppProject: %w", err)
+			}
+			appDeps = append(appDeps, bootstrapProject)
+		}
+
 		_, err = yamlv2.NewConfigGroup(ctx, "argoCDApp", &yamlv2.ConfigGroupArgs{
 			Objs: pulumi.Array{
 				pulumi.Any(map[string]interface{}{
@@ -460,9 +488,7 @@ g, weebo_admin, role:readonly`),
 					},
 				}),
 			},
-		}, pulumi.DependsOn([]pulumi.Resource{
-			argocd,
-		}))
+		}, pulumi.DependsOn(appDeps))
 		if err != nil {
 			return fmt.Errorf("failed to create argocd app: %w", err)
 		}
