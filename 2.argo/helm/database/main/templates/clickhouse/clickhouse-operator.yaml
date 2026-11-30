@@ -20,13 +20,18 @@ spec:
     targetRevision: {{ .Values.clickhouseOperator.version }}
     helm:
       releaseName: clickhouse-operator
+      # Webhooks, their cert-manager certificates and the CRDs stay at the
+      # chart's defaults (all on). Until 2026-11-30 this block spelt the keys
+      # `enable`, which the chart never read: the webhooks it meant to turn off
+      # have run since the first install, on failurePolicy Ignore.
       valuesObject:
-        webhook:
-          enable: false
-        certManager:
-          enable: false
-        crd:
-          enable: true
+        manager:
+          # The binary starts zap in development mode, so at debug: 150k
+          # debug lines a day (2026-11-30), one batch per reconcile. The list
+          # replaces the chart's, hence --leader-elect restated.
+          args:
+            - --leader-elect
+            - --zap-log-level=info
   destination:
     name: "in-cluster"
     namespace: {{ .Release.Namespace }}

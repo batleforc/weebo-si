@@ -10,7 +10,7 @@ clickstack:
   # disk and background-merge cost on a small cluster.
   tablesTtl: 168h
   # ClickHouse's own server logger verbosity, rendered into the
-  # ClickHouseCluster CR. The operator's default is `trace`, and on this
+  # ClickHouseCluster CR and, since 2026-11-30, the KeeperCluster CR. The operator's default is `trace`, and on this
   # cluster that made ClickHouse by far the loudest workload in its own
   # database: 1.13M lines an hour, 56% of them debug and trace, tailed off
   # stdout by otel-node and written straight back into ClickHouse -- where the
@@ -363,6 +363,17 @@ obi:
     - /readyz
     - /livez
     - /ping
+    # Added 2026-11-30, ~20% of otel_traces between them. Each ignored server
+    # request takes its `in queue` and `processing` spans with it.
+    # Valkey exporters, 95k probes a day per instance.
+    - /health
+    - /-/health/live/
+    - /-/health/ready/
+    - /v1/sys/health
+    - /v1/sys/seal-status
+    - /metrics
+    # Leader-election renewals, one every two seconds per operator.
+    - /apis/coordination.k8s.io/v1/namespaces/*/leases/*
   # Sized from the 7-day working set (avg 723Mi, p95 1105Mi on 2026-10-30)
   # rather than the namespace LimitRange's 64Mi default, which left the
   # scheduler blind to a third of a GiB. The 2Gi limit still comes from the

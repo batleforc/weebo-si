@@ -50,6 +50,13 @@ spec:
             existingConfigConnectionsKey: connections.json
             existingConfigSourcesKey: sources.json
         clickhouse:
+          keeper:
+            spec:
+              settings:
+                logger:
+                  # Same default (`trace`) and same reason as the server
+                  # below: 150k trace lines a day on 2026-11-30.
+                  level: {{ .Values.clickstack.clickhouseLogLevel | quote }}
           cluster:
             spec:
               settings:
@@ -95,7 +102,7 @@ spec:
               dataVolumeClaimSpec:
                 resources:
                   requests:
-                    storage: 20Gi
+                    storage: 40Gi
               containerTemplate:
                 resources:
                   requests:

@@ -133,6 +133,9 @@ spec:
   {{- with $o.instance.worker }}
   worker:
     enabled: {{ .enabled }}
+    {{- with .pollIntervalSeconds }}
+    pollIntervalSeconds: {{ . }}
+    {{- end }}
   {{- end }}
   {{- if $a.scanner.enabled }}
   # `[global.scan]`: the chart's scanner StatefulSet (templates/angos/

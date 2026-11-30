@@ -604,6 +604,13 @@ operator:
     # rolls the server.
     worker:
       enabled: true
+      # `--poll-interval`, how long an idle worker waits before it lists the
+      # queue again. At angos's default of 1 the worker listed the four
+      # `_jobs/pending/*` prefixes ~4 times a second each: 1.26M requests a
+      # day through Traefik, 2.7 GiB of access log, 39% of otel_logs
+      # (2026-11-30). The price is a background job (scan, cache fill,
+      # replication) that starts up to this many seconds later.
+      pollIntervalSeconds: 15
     resources:
       requests:
         cpu: 100m
