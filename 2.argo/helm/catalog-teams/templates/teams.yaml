@@ -3,7 +3,8 @@ Per team (values.yaml `teams`), what RFC 0007 §6.4 asks weebo-si to lay by
 hand until the hardening's H1:
 - the namespace team-<team>, labelled platform.weebo.io/team (what makes it
   a team namespace for the catalog operator) and weebo.io/team (whose team
-  it is). No pod runs there;
+  it is), and annotated platform.weebo.io/contact when the team has a
+  `contact` (weebo-portail RFC 0018). No pod runs there;
 - the RoleBinding catalog-operator-rbac: the only place where the operator
   may write Roles and RoleBindings (always bounded by the weebo-portail
   chart's catalog-operator-grants policy);
@@ -21,6 +22,9 @@ metadata:
   name: {{ $ns }}
   annotations:
     argocd.argoproj.io/sync-wave: "-1"
+    {{- with $t.contact }}
+    platform.weebo.io/contact: {{ . | quote }}
+    {{- end }}
   labels:
     platform.weebo.io/team: {{ $team | quote }}
     weebo.io/team: {{ $team | quote }}

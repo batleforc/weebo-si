@@ -68,14 +68,24 @@ forgejoRepositories:
 # one Forgejo made at their first OIDC login. It is what an organization's
 # `ownerRef` points to, and who the generated policy lets own one. Keep it
 # in step with the team's WeeboSiUsers (2.argo/helm/che/hardening).
+#
+# `contact` (weebo-portail RFC 0018): who to call during an incident, set as
+# the annotation platform.weebo.io/contact of team-<team>; the portal shows
+# it on every project of the team. A channel, never a person's name or
+# number: every reader of the team's projects sees it. `https://…` becomes a
+# link, anything else is shown as text. Empty: no annotation.
 teams:
   weebo:
     declarationRepo: https://git.weebo.poc/weebo/platform.git
     targetRevision: main
     members: {}
+    # No on-call channel known yet: fill it, e.g. the team's chat channel URL.
+    contact: ""
   # The second team, for the proofs of RFC 0007 §6.P (5, 7, 8): its member
   # is the WeeboSiUser `mobile-test` (2.argo/helm/che/hardening).
   mobile:
     declarationRepo: https://git.weebo.poc/mobile/platform.git
     targetRevision: main
     members: {}
+    # No on-call channel known yet: fill it, e.g. the team's chat channel URL.
+    contact: ""
