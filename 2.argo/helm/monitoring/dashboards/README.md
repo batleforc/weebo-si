@@ -105,6 +105,21 @@ from HyperDX 2.32.
 
 ## What is here
 
+- `certificates.json` — every certificate in the cluster, soonest to expire
+  first: TLS Secrets and the CAs in their `ca.crt`, the weebo.poc chain,
+  webhook / APIService / CRD caBundles and the Talos PKI on the node, read by
+  x509-certificate-exporter (`templates/certs`); plus cert-manager's own view
+  of its Certificates (Ready, planned renewal) and the exporter's sources.
+
+  Thresholds are a share of each certificate's lifetime (Warning under 10 %,
+  Critical under 5 % or 2 days), not a number of days: vault-issuer's 30-day
+  certificates sit at ~10 days left by design, the CAs run for 10 years. A
+  certificate found in several places is one row, deduplicated on serial,
+  subject and issuer. Rows only count if their series was still exported in
+  the last 15 minutes of the range, so a deleted Secret drops out. The
+  exporter is scraped every 5 minutes; *Sources up* under 4 means part of the
+  inventory is missing.
+
 - `argocd.json` — ArgoCD control-plane health: app sync/health counts and the
   per-app table (from `argocd_app_info`), sync outcomes, reconciliation p95 and
   rate, git/redis/k8s-API traffic, per-pod CPU and memory, container restarts,

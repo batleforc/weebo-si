@@ -1,0 +1,222 @@
+{
+  "name": "Certificates",
+  "tags": [],
+  "tiles": [
+    {
+      "id": "how-to-read-this",
+      "config": {
+        "name": "How to read this",
+        "configType": "sql",
+        "sqlTemplate": "SELECT 1 AS x FROM default.otel_metrics_gauge WHERE $__timeFilter(TimeUnix) LIMIT 1",
+        "connection": "Local ClickHouse",
+        "source": "Metrics",
+        "displayType": "markdown",
+        "markdown": "**Every certificate in the cluster, and when it runs out.** Two sources:\n\n- **x509-certificate-exporter** (`2.argo/helm/monitoring/templates/certs`) reads the certificates themselves: every TLS Secret (`tls.crt` and the issuing CA in `ca.crt`, so the OpenBao intermediate too), the weebo.poc chain in `cert-manager/main-ca.crt`, the webhook / APIService / CRD caBundles, and on the node the Talos PKI (apiserver, etcd, kubelet, controller-manager and scheduler kubeconfigs). trust-manager's copies are skipped: their source is read once. Not covered: the Talos API certificate (in memory only) and anything only served over the network (Let's Encrypt certificates are covered through their Secret).\n- **cert-manager** says whether each Certificate it manages is Ready and when it plans to renew it.\n\n**Reading it.** A certificate present in several places (an intermediate in every `ca.crt`) is one row, *Places* says how many. Thresholds are a share of each certificate's own lifetime, because lifetimes run from 30 days (vault-issuer, renewed with ~10 days left by design) to 10 years (the CAs): *Warning* under 10 % left, *Critical* under 5 % or 2 days. cert-manager renews at a third of the lifetime and the kubelet at 10 to 30 %, so a Warning row is a renewal that did not happen, or a CA a year from its end. Only two CAs renew themselves: OpenBao's listener CA (cert-manager) and the weebo.poc intermediate (the Terraform Job, every 120 days, when it runs); the root, the Talos CAs and the webhook CAs do not. The exporter is scraped every 5 min: a range shorter than that can be empty, and *Sources up* under 4 means part of the inventory is missing and reads green.\n\n**Runbook:** `0.docs/content/docs/runbooks/expiration-certificats.mdx`."
+      },
+      "x": 0,
+      "y": 0,
+      "w": 24,
+      "h": 6
+    },
+    {
+      "id": "certificates",
+      "config": {
+        "name": "Certificates",
+        "configType": "sql",
+        "sqlTemplate": "WITH\nx AS (\n  SELECT Attributes AS a,\n    argMaxIf(Value, TimeUnix, MetricName = 'x509_cert_not_after') AS na,\n    argMaxIf(Value, TimeUnix, MetricName = 'x509_cert_not_before') AS nb,\n    max(TimeUnix) AS seen\n  FROM default.otel_metrics_gauge\n  WHERE MetricName IN ('x509_cert_not_after', 'x509_cert_not_before') AND $__timeFilter(TimeUnix)\n  GROUP BY Attributes\n),\nfresh AS (\n  SELECT a, na, nb FROM x\n  WHERE na > 0 AND seen >= (SELECT max(seen) FROM x) - INTERVAL 15 MINUTE\n),\ncerts AS (\n  SELECT\n    a['serial_number'] AS serial,\n    if(a['subject_CN'] != '', a['subject_CN'], if(a['subject_O'] != '', a['subject_O'], '(no subject)')) AS subject,\n    if(a['issuer_CN'] != '', a['issuer_CN'], a['issuer_O']) AS issuer,\n    multiIf(\n      a['secret_name'] != '', concat('Secret ', a['secret_namespace'], '/', a['secret_name'], ' [', a['secret_key'], ']'),\n      a['embedded_kind'] != '', concat('kubeconfig ', a['filepath']),\n      a['filepath'] != '', concat('file ', a['filepath']),\n      a['cabundle_resource_name'] != '', concat(a['cabundle_resource_kind'], ' ', a['cabundle_resource_name']),\n      a['configmap_name'] != '', concat('ConfigMap ', a['configmap_namespace'], '/', a['configmap_name']),\n      '?') AS where_,\n    na, nb\n  FROM fresh\n),\nuniq AS (\n  SELECT serial, subject, issuer,\n    min(na) AS expires,\n    max(nb) AS issued,\n    toInt32(floor((expires - toUnixTimestamp(now())) / 86400)) AS days,\n    if(expires > issued AND issued > 0, (expires - toUnixTimestamp(now())) / (expires - issued), 1) AS left_ratio,\n    multiIf(expires < toUnixTimestamp(now()), 'Expired',\n            left_ratio < 0.05 OR days < 2, 'Critical',\n            left_ratio < 0.10, 'Warning',\n            'OK') AS state,\n    min(where_) AS place,\n    toUInt32(uniqExact(where_)) AS places\n  FROM certs\n  GROUP BY serial, subject, issuer\n)\nSELECT toUInt32(count()) AS \"Certificates\" FROM uniq",
+        "connection": "Local ClickHouse",
+        "source": "Metrics",
+        "displayType": "number",
+        "numberFormat": {
+          "output": "number",
+          "mantissa": 0
+        },
+        "colorRules": []
+      },
+      "x": 0,
+      "y": 6,
+      "w": 4,
+      "h": 3
+    },
+    {
+      "id": "expired",
+      "config": {
+        "name": "Expired",
+        "configType": "sql",
+        "sqlTemplate": "WITH\nx AS (\n  SELECT Attributes AS a,\n    argMaxIf(Value, TimeUnix, MetricName = 'x509_cert_not_after') AS na,\n    argMaxIf(Value, TimeUnix, MetricName = 'x509_cert_not_before') AS nb,\n    max(TimeUnix) AS seen\n  FROM default.otel_metrics_gauge\n  WHERE MetricName IN ('x509_cert_not_after', 'x509_cert_not_before') AND $__timeFilter(TimeUnix)\n  GROUP BY Attributes\n),\nfresh AS (\n  SELECT a, na, nb FROM x\n  WHERE na > 0 AND seen >= (SELECT max(seen) FROM x) - INTERVAL 15 MINUTE\n),\ncerts AS (\n  SELECT\n    a['serial_number'] AS serial,\n    if(a['subject_CN'] != '', a['subject_CN'], if(a['subject_O'] != '', a['subject_O'], '(no subject)')) AS subject,\n    if(a['issuer_CN'] != '', a['issuer_CN'], a['issuer_O']) AS issuer,\n    multiIf(\n      a['secret_name'] != '', concat('Secret ', a['secret_namespace'], '/', a['secret_name'], ' [', a['secret_key'], ']'),\n      a['embedded_kind'] != '', concat('kubeconfig ', a['filepath']),\n      a['filepath'] != '', concat('file ', a['filepath']),\n      a['cabundle_resource_name'] != '', concat(a['cabundle_resource_kind'], ' ', a['cabundle_resource_name']),\n      a['configmap_name'] != '', concat('ConfigMap ', a['configmap_namespace'], '/', a['configmap_name']),\n      '?') AS where_,\n    na, nb\n  FROM fresh\n),\nuniq AS (\n  SELECT serial, subject, issuer,\n    min(na) AS expires,\n    max(nb) AS issued,\n    toInt32(floor((expires - toUnixTimestamp(now())) / 86400)) AS days,\n    if(expires > issued AND issued > 0, (expires - toUnixTimestamp(now())) / (expires - issued), 1) AS left_ratio,\n    multiIf(expires < toUnixTimestamp(now()), 'Expired',\n            left_ratio < 0.05 OR days < 2, 'Critical',\n            left_ratio < 0.10, 'Warning',\n            'OK') AS state,\n    min(where_) AS place,\n    toUInt32(uniqExact(where_)) AS places\n  FROM certs\n  GROUP BY serial, subject, issuer\n)\nSELECT toUInt32(countIf(state = 'Expired')) AS \"Expired\" FROM uniq",
+        "connection": "Local ClickHouse",
+        "source": "Metrics",
+        "displayType": "number",
+        "numberFormat": {
+          "output": "number",
+          "mantissa": 0
+        },
+        "colorRules": [
+          {
+            "operator": "gt",
+            "value": 0,
+            "color": "chart-error"
+          }
+        ]
+      },
+      "x": 4,
+      "y": 6,
+      "w": 4,
+      "h": 3
+    },
+    {
+      "id": "critical",
+      "config": {
+        "name": "Critical",
+        "configType": "sql",
+        "sqlTemplate": "WITH\nx AS (\n  SELECT Attributes AS a,\n    argMaxIf(Value, TimeUnix, MetricName = 'x509_cert_not_after') AS na,\n    argMaxIf(Value, TimeUnix, MetricName = 'x509_cert_not_before') AS nb,\n    max(TimeUnix) AS seen\n  FROM default.otel_metrics_gauge\n  WHERE MetricName IN ('x509_cert_not_after', 'x509_cert_not_before') AND $__timeFilter(TimeUnix)\n  GROUP BY Attributes\n),\nfresh AS (\n  SELECT a, na, nb FROM x\n  WHERE na > 0 AND seen >= (SELECT max(seen) FROM x) - INTERVAL 15 MINUTE\n),\ncerts AS (\n  SELECT\n    a['serial_number'] AS serial,\n    if(a['subject_CN'] != '', a['subject_CN'], if(a['subject_O'] != '', a['subject_O'], '(no subject)')) AS subject,\n    if(a['issuer_CN'] != '', a['issuer_CN'], a['issuer_O']) AS issuer,\n    multiIf(\n      a['secret_name'] != '', concat('Secret ', a['secret_namespace'], '/', a['secret_name'], ' [', a['secret_key'], ']'),\n      a['embedded_kind'] != '', concat('kubeconfig ', a['filepath']),\n      a['filepath'] != '', concat('file ', a['filepath']),\n      a['cabundle_resource_name'] != '', concat(a['cabundle_resource_kind'], ' ', a['cabundle_resource_name']),\n      a['configmap_name'] != '', concat('ConfigMap ', a['configmap_namespace'], '/', a['configmap_name']),\n      '?') AS where_,\n    na, nb\n  FROM fresh\n),\nuniq AS (\n  SELECT serial, subject, issuer,\n    min(na) AS expires,\n    max(nb) AS issued,\n    toInt32(floor((expires - toUnixTimestamp(now())) / 86400)) AS days,\n    if(expires > issued AND issued > 0, (expires - toUnixTimestamp(now())) / (expires - issued), 1) AS left_ratio,\n    multiIf(expires < toUnixTimestamp(now()), 'Expired',\n            left_ratio < 0.05 OR days < 2, 'Critical',\n            left_ratio < 0.10, 'Warning',\n            'OK') AS state,\n    min(where_) AS place,\n    toUInt32(uniqExact(where_)) AS places\n  FROM certs\n  GROUP BY serial, subject, issuer\n)\nSELECT toUInt32(countIf(state = 'Critical')) AS \"Critical\" FROM uniq",
+        "connection": "Local ClickHouse",
+        "source": "Metrics",
+        "displayType": "number",
+        "numberFormat": {
+          "output": "number",
+          "mantissa": 0
+        },
+        "colorRules": [
+          {
+            "operator": "gt",
+            "value": 0,
+            "color": "chart-error"
+          }
+        ]
+      },
+      "x": 8,
+      "y": 6,
+      "w": 4,
+      "h": 3
+    },
+    {
+      "id": "warning",
+      "config": {
+        "name": "Warning",
+        "configType": "sql",
+        "sqlTemplate": "WITH\nx AS (\n  SELECT Attributes AS a,\n    argMaxIf(Value, TimeUnix, MetricName = 'x509_cert_not_after') AS na,\n    argMaxIf(Value, TimeUnix, MetricName = 'x509_cert_not_before') AS nb,\n    max(TimeUnix) AS seen\n  FROM default.otel_metrics_gauge\n  WHERE MetricName IN ('x509_cert_not_after', 'x509_cert_not_before') AND $__timeFilter(TimeUnix)\n  GROUP BY Attributes\n),\nfresh AS (\n  SELECT a, na, nb FROM x\n  WHERE na > 0 AND seen >= (SELECT max(seen) FROM x) - INTERVAL 15 MINUTE\n),\ncerts AS (\n  SELECT\n    a['serial_number'] AS serial,\n    if(a['subject_CN'] != '', a['subject_CN'], if(a['subject_O'] != '', a['subject_O'], '(no subject)')) AS subject,\n    if(a['issuer_CN'] != '', a['issuer_CN'], a['issuer_O']) AS issuer,\n    multiIf(\n      a['secret_name'] != '', concat('Secret ', a['secret_namespace'], '/', a['secret_name'], ' [', a['secret_key'], ']'),\n      a['embedded_kind'] != '', concat('kubeconfig ', a['filepath']),\n      a['filepath'] != '', concat('file ', a['filepath']),\n      a['cabundle_resource_name'] != '', concat(a['cabundle_resource_kind'], ' ', a['cabundle_resource_name']),\n      a['configmap_name'] != '', concat('ConfigMap ', a['configmap_namespace'], '/', a['configmap_name']),\n      '?') AS where_,\n    na, nb\n  FROM fresh\n),\nuniq AS (\n  SELECT serial, subject, issuer,\n    min(na) AS expires,\n    max(nb) AS issued,\n    toInt32(floor((expires - toUnixTimestamp(now())) / 86400)) AS days,\n    if(expires > issued AND issued > 0, (expires - toUnixTimestamp(now())) / (expires - issued), 1) AS left_ratio,\n    multiIf(expires < toUnixTimestamp(now()), 'Expired',\n            left_ratio < 0.05 OR days < 2, 'Critical',\n            left_ratio < 0.10, 'Warning',\n            'OK') AS state,\n    min(where_) AS place,\n    toUInt32(uniqExact(where_)) AS places\n  FROM certs\n  GROUP BY serial, subject, issuer\n)\nSELECT toUInt32(countIf(state = 'Warning')) AS \"Warning\" FROM uniq",
+        "connection": "Local ClickHouse",
+        "source": "Metrics",
+        "displayType": "number",
+        "numberFormat": {
+          "output": "number",
+          "mantissa": 0
+        },
+        "colorRules": [
+          {
+            "operator": "gt",
+            "value": 0,
+            "color": "chart-warning"
+          }
+        ]
+      },
+      "x": 12,
+      "y": 6,
+      "w": 4,
+      "h": 3
+    },
+    {
+      "id": "cert-manager-not-ok",
+      "config": {
+        "name": "cert-manager not OK",
+        "configType": "sql",
+        "sqlTemplate": "WITH\nraw AS (\n  SELECT MetricName AS m, Attributes AS a, argMax(Value, TimeUnix) AS v, max(TimeUnix) AS seen\n  FROM default.otel_metrics_gauge\n  WHERE MetricName IN ('certmanager_certificate_ready_status',\n                       'certmanager_certificate_expiration_timestamp_seconds',\n                       'certmanager_certificate_renewal_timestamp_seconds')\n    AND $__timeFilter(TimeUnix)\n  GROUP BY m, a\n),\ncm AS (\n  SELECT\n    a['namespace'] AS ns, a['name'] AS name,\n    any(concat(a['issuer_kind'], '/', a['issuer_name'])) AS issuer,\n    maxIf(v, m = 'certmanager_certificate_ready_status' AND a['condition'] = 'True') AS ready,\n    maxIf(v, m = 'certmanager_certificate_expiration_timestamp_seconds') AS na,\n    maxIf(v, m = 'certmanager_certificate_renewal_timestamp_seconds') AS renew,\n    multiIf(ready = 0, 'Not ready',\n            renew > 0 AND renew < toUnixTimestamp(now()) - 3600, 'Renewal overdue',\n            'OK') AS state\n  FROM raw\n  WHERE seen >= (SELECT max(seen) FROM raw) - INTERVAL 15 MINUTE\n  GROUP BY ns, name\n)\nSELECT toUInt32(countIf(state != 'OK')) AS \"cert-manager not OK\" FROM cm",
+        "connection": "Local ClickHouse",
+        "source": "Metrics",
+        "displayType": "number",
+        "numberFormat": {
+          "output": "number",
+          "mantissa": 0
+        },
+        "colorRules": [
+          {
+            "operator": "gt",
+            "value": 0,
+            "color": "chart-error"
+          }
+        ]
+      },
+      "x": 16,
+      "y": 6,
+      "w": 4,
+      "h": 3
+    },
+    {
+      "id": "sources-up",
+      "config": {
+        "name": "Sources up",
+        "configType": "sql",
+        "sqlTemplate": "WITH\nsrc AS (\n  SELECT Attributes['source_name'] AS source, argMax(Value, TimeUnix) AS up\n  FROM default.otel_metrics_gauge\n  WHERE MetricName = 'x509_source_up' AND $__timeFilter(TimeUnix)\n  GROUP BY source\n)\nSELECT toUInt32(countIf(up = 1)) AS \"Sources up\" FROM src",
+        "connection": "Local ClickHouse",
+        "source": "Metrics",
+        "displayType": "number",
+        "numberFormat": {
+          "output": "number",
+          "mantissa": 0
+        },
+        "colorRules": [
+          {
+            "operator": "lt",
+            "value": 4,
+            "color": "chart-warning"
+          },
+          {
+            "operator": "lt",
+            "value": 1,
+            "color": "chart-error"
+          }
+        ]
+      },
+      "x": 20,
+      "y": 6,
+      "w": 4,
+      "h": 3
+    },
+    {
+      "id": "every-certificate-soonest-first",
+      "config": {
+        "name": "Every certificate, soonest first",
+        "configType": "sql",
+        "sqlTemplate": "WITH\nx AS (\n  SELECT Attributes AS a,\n    argMaxIf(Value, TimeUnix, MetricName = 'x509_cert_not_after') AS na,\n    argMaxIf(Value, TimeUnix, MetricName = 'x509_cert_not_before') AS nb,\n    max(TimeUnix) AS seen\n  FROM default.otel_metrics_gauge\n  WHERE MetricName IN ('x509_cert_not_after', 'x509_cert_not_before') AND $__timeFilter(TimeUnix)\n  GROUP BY Attributes\n),\nfresh AS (\n  SELECT a, na, nb FROM x\n  WHERE na > 0 AND seen >= (SELECT max(seen) FROM x) - INTERVAL 15 MINUTE\n),\ncerts AS (\n  SELECT\n    a['serial_number'] AS serial,\n    if(a['subject_CN'] != '', a['subject_CN'], if(a['subject_O'] != '', a['subject_O'], '(no subject)')) AS subject,\n    if(a['issuer_CN'] != '', a['issuer_CN'], a['issuer_O']) AS issuer,\n    multiIf(\n      a['secret_name'] != '', concat('Secret ', a['secret_namespace'], '/', a['secret_name'], ' [', a['secret_key'], ']'),\n      a['embedded_kind'] != '', concat('kubeconfig ', a['filepath']),\n      a['filepath'] != '', concat('file ', a['filepath']),\n      a['cabundle_resource_name'] != '', concat(a['cabundle_resource_kind'], ' ', a['cabundle_resource_name']),\n      a['configmap_name'] != '', concat('ConfigMap ', a['configmap_namespace'], '/', a['configmap_name']),\n      '?') AS where_,\n    na, nb\n  FROM fresh\n),\nuniq AS (\n  SELECT serial, subject, issuer,\n    min(na) AS expires,\n    max(nb) AS issued,\n    toInt32(floor((expires - toUnixTimestamp(now())) / 86400)) AS days,\n    if(expires > issued AND issued > 0, (expires - toUnixTimestamp(now())) / (expires - issued), 1) AS left_ratio,\n    multiIf(expires < toUnixTimestamp(now()), 'Expired',\n            left_ratio < 0.05 OR days < 2, 'Critical',\n            left_ratio < 0.10, 'Warning',\n            'OK') AS state,\n    min(where_) AS place,\n    toUInt32(uniqExact(where_)) AS places\n  FROM certs\n  GROUP BY serial, subject, issuer\n)\nSELECT\n  state AS \"State\",\n  days AS \"Days left\",\n  toUInt8(round(greatest(left_ratio, 0) * 100)) AS \"Lifetime left %\",\n  toDate(toDateTime(expires)) AS \"Expires\",\n  subject AS \"Certificate\",\n  issuer AS \"Issuer\",\n  place AS \"Where\",\n  places AS \"Places\"\nFROM uniq\nORDER BY state = 'OK', left_ratio ASC, subject",
+        "connection": "Local ClickHouse",
+        "source": "Metrics",
+        "displayType": "table"
+      },
+      "x": 0,
+      "y": 9,
+      "w": 24,
+      "h": 12
+    },
+    {
+      "id": "cert-manager-certificates",
+      "config": {
+        "name": "cert-manager Certificates",
+        "configType": "sql",
+        "sqlTemplate": "WITH\nraw AS (\n  SELECT MetricName AS m, Attributes AS a, argMax(Value, TimeUnix) AS v, max(TimeUnix) AS seen\n  FROM default.otel_metrics_gauge\n  WHERE MetricName IN ('certmanager_certificate_ready_status',\n                       'certmanager_certificate_expiration_timestamp_seconds',\n                       'certmanager_certificate_renewal_timestamp_seconds')\n    AND $__timeFilter(TimeUnix)\n  GROUP BY m, a\n),\ncm AS (\n  SELECT\n    a['namespace'] AS ns, a['name'] AS name,\n    any(concat(a['issuer_kind'], '/', a['issuer_name'])) AS issuer,\n    maxIf(v, m = 'certmanager_certificate_ready_status' AND a['condition'] = 'True') AS ready,\n    maxIf(v, m = 'certmanager_certificate_expiration_timestamp_seconds') AS na,\n    maxIf(v, m = 'certmanager_certificate_renewal_timestamp_seconds') AS renew,\n    multiIf(ready = 0, 'Not ready',\n            renew > 0 AND renew < toUnixTimestamp(now()) - 3600, 'Renewal overdue',\n            'OK') AS state\n  FROM raw\n  WHERE seen >= (SELECT max(seen) FROM raw) - INTERVAL 15 MINUTE\n  GROUP BY ns, name\n)\nSELECT\n  state AS \"State\",\n  ns AS \"Namespace\",\n  name AS \"Certificate\",\n  issuer AS \"Issuer\",\n  toInt32(floor((na - toUnixTimestamp(now())) / 86400)) AS \"Days left\",\n  if(renew > 0, toString(toDateTime(renew)), '') AS \"Renewal planned\"\nFROM cm\nORDER BY state = 'OK', \"Days left\" ASC",
+        "connection": "Local ClickHouse",
+        "source": "Metrics",
+        "displayType": "table"
+      },
+      "x": 0,
+      "y": 21,
+      "w": 16,
+      "h": 10
+    },
+    {
+      "id": "exporter-sources",
+      "config": {
+        "name": "Exporter sources",
+        "configType": "sql",
+        "sqlTemplate": "WITH\nsrc AS (\n  SELECT Attributes['source_name'] AS source, argMax(Value, TimeUnix) AS up\n  FROM default.otel_metrics_gauge\n  WHERE MetricName = 'x509_source_up' AND $__timeFilter(TimeUnix)\n  GROUP BY source\n),\nerrs AS (\n  SELECT Attributes['source_name'] AS source, Attributes['reason'] AS reason,\n    max(Value) - min(Value) AS n\n  FROM default.otel_metrics_sum\n  WHERE MetricName = 'x509_source_errors_total' AND $__timeFilter(TimeUnix)\n  GROUP BY source, reason\n)\nSELECT\n  src.source AS \"Source\",\n  if(src.up = 1, 'up', 'DOWN') AS \"State\",\n  toUInt64(sumIf(errs.n, errs.n > 0)) AS \"Read errors in range\",\n  arrayStringConcat(groupArrayIf(errs.reason, errs.n > 0), ', ') AS \"Reasons\"\nFROM src LEFT JOIN errs ON errs.source = src.source\nGROUP BY src.source, src.up\nORDER BY \"State\" DESC, \"Source\"",
+        "connection": "Local ClickHouse",
+        "source": "Metrics",
+        "displayType": "table"
+      },
+      "x": 16,
+      "y": 21,
+      "w": 8,
+      "h": 10
+    }
+  ]
+}
