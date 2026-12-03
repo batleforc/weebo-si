@@ -10,8 +10,20 @@ cert-manager émet les certificats TLS du cluster. trust-manager distribue le bu
 - Installation : `2.argo/helm/ingress/main/templates/cert-manager/` (Applications `cert-manager` et `trust-manager`), valeurs dans `2.argo/helm/ingress/main/values.yaml`.
 - Émetteurs : `2.argo/helm/ingress/sub/templates/clusterIssuer/`.
   - `vault-issuer` : la PKI intermédiaire d'OpenBao (`pki_int`), pour les noms en `weebo.poc`.
+  - `vault-pq-issuer` : mêmes noms, chaîne post-quantique ML-DSA (`pki_pq_int`). Voir plus bas.
   - `outbound` : Let's Encrypt en HTTP-01, à travers Traefik.
   - Un émetteur DNS-01 existe, désactivé.
 - Bundle : `2.argo/helm/ingress/sub/templates/bundle/bundle.yaml`. Le `Bundle` `weebo.poc` réunit les CA publiques et la CA du cluster, en ConfigMap et en Secret, avec des formats JKS et PKCS12. Kyverno le monte dans les pods ([Kyverno](/docs/Infra/kyverno)).
+
+## Post-quantique (ML-DSA)
+
+Une seconde PKI tourne à côté de la PKI RSA : racine ML-DSA-87 `pki_pq` (créée par bank-vaults, `2.argo/helm/vault/sub`), intermédiaire ML-DSA-65 `pki_pq_int` (Terraform, `2.terra/vault/terra-map/pki-pq.tf`, même rotation à 120 jours). Sa chaîne est déjà dans le `Bundle` `weebo.poc` (clé `pq-ca` de `main-ca.crt`) : tout pod lui fait confiance avant que le premier certificat n'en sorte.
+
+- Ordre au premier déploiement : app `vault` (crée `pki_pq`), puis le Job Terraform, puis `ingress`. Avant le Job, l'ExternalSecret ne trouve pas `pq_fullcert_chain` et garde l'ancien `main-ca.crt`.
+- Une CA ML-DSA dans le bundle ne gêne pas les clients actuels (testé : OpenSSL 3.5, curl, Python, Node 26, Go 1.24 à 1.27, Java 17 à 25 en PKCS12).
+- Migrer un service = passer son `Certificate` sur `vault-pq-issuer`. Seule la chaîne est alors signée en ML-DSA ; la clé de la feuille reste RSA/ECDSA.
+- Feuille ML-DSA : à partir de cert-manager 1.22, la feature gate `MLDSAPrivateKeys` s'active d'elle-même quand Renovate monte la version (`cert-manager.yaml`), et un `Certificate` peut demander `privateKey: {algorithm: MLDSA, size: 65}`. Le rôle `weebo-poc` de `pki_pq_int` accepte déjà ces CSR (`key_type = "any"`). Le serveur doit alors lui aussi savoir signer la poignée de main TLS en ML-DSA.
+- À ne migrer que si **tous** ses clients vérifient une chaîne ML-DSA. Aujourd'hui : OpenSSL ≥ 3.5 (curl, Python, Node 26) oui ; Go (cert-manager, ESO, Argo CD…), Java jusqu'à 25 et les navigateurs non.
+- Pas d'OCSP sur ces émetteurs : l'implémentation Go d'OpenBao ne gère pas ML-DSA.
 
 Piège écrit dans `cert-manager.yaml` : `enableCertificateOwnerRef` doit rester à `true`. Sans lui, chaque Ingress supprimé laisse son Secret TLS derrière lui.

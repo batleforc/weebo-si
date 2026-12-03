@@ -27,6 +27,15 @@ spec:
         # that goes away (each stopped or deleted workspace endpoint) left
         # its TLS Secret behind: 68 orphans in dev-ws-* on 2026-11-28.
         enableCertificateOwnerRef: true
+        {{- if semverCompare ">=1.22.0" .Values.certManager.version }}
+        # ML-DSA private keys (alpha in 1.22, default on in 1.23): lets a
+        # Certificate on vault-pq-issuer ask for `algorithm: MLDSA`. Gated on
+        # the version because 1.21 does not know the gate and would not start.
+        # Drop it at GA (1.24), when the gate goes away.
+        featureGates: MLDSAPrivateKeys=true
+        webhook:
+          featureGates: MLDSAPrivateKeys=true
+        {{- end }}
         # otel-node's annotation discovery, for dashboards/certificates.json.
         # The 9402 suffix keeps the webhook/healthz ports out of the scrape.
         podAnnotations:
