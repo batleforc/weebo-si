@@ -109,8 +109,9 @@ foundation:
     # Only used by targets that DON'T pin a path. Every target below pins one,
     # so this prefix should never actually appear in Vault.
     pathPrefix: weebo-authentik
-    # openbao's serving cert is self-signed by the bank-vaults operator, and
-    # that CA is NOT in the weebo.poc trust bundle -- the bundle carries the
+    # openbao's serving cert comes from its own cert-manager CA (vault
+    # namespace, "WeeboSI OpenBao CA"), and that CA is NOT in the weebo.poc
+    # trust bundle -- the bundle carries the
     # public roots plus the PKI chain from mv/cert-manager/config, neither of
     # which signs openbao-tls. So the system trust store cannot verify
     # https://openbao.vault:8200 and the CA has to be named explicitly.

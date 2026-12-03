@@ -115,7 +115,7 @@ Rien ne la renouvelle. Elle est générée une fois par bank-vaults (`root/gener
 
 ## Ce qui ne fait pas partie de cette PKI
 
-- **Le listener d'OpenBao** (`openbao.vault:8200`). Son certificat et sa CA (`Banzai Cloud Generated Root CA`) sont générés par l'opérateur bank-vaults dans le Secret `vault/openbao-tls`. Les deux expirent le **17/06/2027**. Le `ClusterIssuer` `vault-issuer` et le Job Terraform lisent cette CA dans ce Secret.
+- **Le listener d'OpenBao** (`openbao.vault:8200`). cert-manager émet son certificat (un an, renouvelé 30 jours avant) depuis une CA à lui, `WeeboSI OpenBao CA` (dix ans), dans le namespace `vault` (`2.argo/helm/vault/sub/templates/vaultInstance/tls.yaml`). Pas depuis `vault-issuer` : OpenBao signerait son propre certificat et ne redémarrerait pas sur un cluster neuf. Le Secret `vault/openbao-tls` porte le certificat ; bank-vaults en recopie le `ca.crt` dans chaque namespace, et le `ClusterIssuer` `vault-issuer` comme le Job Terraform y lisent la CA. Un renouvellement redémarre le pod OpenBao (`watchedSecretsLabels`), qui se descelle seul.
 - **Les certificats de Kubernetes et de Talos** (apiserver, etcd, kubelet, et les certificats clients de `0.config/kubeconfig.yaml` et du talosconfig). Gérés par Talos.
 - **Le `ClusterIssuer` `outbound`** : il ne passe pas par OpenBao.
 

@@ -21,10 +21,11 @@ spec:
   # Specify the ServiceAccount where the Vault Pod and the Bank-Vaults configurer/unsealer is running
   serviceAccount: vault
 
-  tlsAdditionalHosts:
-    - vault.weebo.poc
-    - openbao.vault
-    - vault.4.weebo.fr
+  # cert-manager's certificate (tls.yaml), not one bank-vaults generates. The
+  # SANs live there. A renewal restarts the pod: OpenBao does not reload it.
+  existingTlsSecretName: openbao-tls
+  watchedSecretsLabels:
+    - weebo.si/openbao-tls: "true"
   # Specify the Service's type where the Vault Service is exposed
   # Please note that some Ingress controllers like https://github.com/kubernetes/ingress-gce
   # forces you to expose your Service on a NodePort

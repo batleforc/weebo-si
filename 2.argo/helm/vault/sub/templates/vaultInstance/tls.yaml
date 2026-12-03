@@ -1,0 +1,84 @@
+{{- if .Values.vaultInstance.enabled -}}
+# OpenBao's listener certificate, from a CA of its own in this namespace.
+# Not from vault-issuer: OpenBao would sign its own certificate, and a cluster
+# rebuilt from scratch could never start it. Replaces the "Banzai Cloud
+# Generated Root CA" bank-vaults made up itself.
+apiVersion: cert-manager.io/v1
+kind: Issuer
+metadata:
+  name: openbao-selfsigned
+  namespace: {{ .Release.Namespace }}
+spec:
+  selfSigned: {}
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: openbao-ca
+  namespace: {{ .Release.Namespace }}
+spec:
+  isCA: true
+  commonName: WeeboSI OpenBao CA
+  secretName: openbao-ca
+  # Every namespace trusts this CA through the openbao-tls copies: rotating it
+  # swaps ca.crt everywhere at once.
+  duration: 87600h
+  renewBefore: 720h
+  privateKey:
+    algorithm: ECDSA
+    size: 256
+  subject:
+    organizations:
+      - WeeboSI
+  issuerRef:
+    name: openbao-selfsigned
+    kind: Issuer
+---
+apiVersion: cert-manager.io/v1
+kind: Issuer
+metadata:
+  name: openbao-ca
+  namespace: {{ .Release.Namespace }}
+spec:
+  ca:
+    secretName: openbao-ca
+---
+# The name every consumer already reads (vault-issuer caBundleSecretRef, ESO
+# stores, webhook annotations): bank-vaults copies its ca.crt, alone, into each
+# namespace of caNamespaces.
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: openbao-tls
+  namespace: {{ .Release.Namespace }}
+spec:
+  secretName: openbao-tls
+  secretTemplate:
+    labels:
+      weebo.si/openbao-tls: "true"
+  commonName: openbao.{{ .Release.Namespace }}
+  dnsNames:
+    - openbao
+    - openbao.{{ .Release.Namespace }}
+    - openbao.{{ .Release.Namespace }}.svc
+    - openbao.{{ .Release.Namespace }}.svc.cluster.local
+    - {{ .Values.vaultInstance.dns }}
+    - vault.4.weebo.fr
+  ipAddresses:
+    - 127.0.0.1
+  duration: 8760h
+  renewBefore: 720h
+  privateKey:
+    algorithm: ECDSA
+    size: 256
+    rotationPolicy: Always
+  usages:
+    - server auth
+    - digital signature
+  subject:
+    organizations:
+      - WeeboSI
+  issuerRef:
+    name: openbao-ca
+    kind: Issuer
+{{- end }}
