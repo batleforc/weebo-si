@@ -1,0 +1,23 @@
+# weebo-si's own descriptor, with its relations (weebo-portail RFC 0014
+# §6.P.0): read by the portal once a Component of team weebo points at this
+# repository (none does yet). `owner` is the team that declares it.
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: weebo-si
+  description: Socle de la plateforme Weebo, déployé par Argo CD.
+  links:
+    - url: https://github.com/batleforc/weebo-si
+      title: Repo
+      icon: github
+spec:
+  type: service
+  lifecycle: experimental
+  owner: weebo
+  system: weebo-dev
+  dependsOn:
+    - component:weebodevimage
+    # Bricks of the platform, by their Argo CD Application (RFC 0014 §4.1).
+    - resource:forgejo
+  consumesApis:
+    - portal-api
