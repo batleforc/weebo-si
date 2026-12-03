@@ -22,6 +22,7 @@ Une seconde PKI tourne à côté de la PKI RSA : racine ML-DSA-87 `pki_pq` (cré
 - Ordre au premier déploiement : app `vault` (crée `pki_pq`), puis le Job Terraform, puis `ingress`. Avant le Job, l'ExternalSecret ne trouve pas `pq_fullcert_chain` et garde l'ancien `main-ca.crt`.
 - Une CA ML-DSA dans le bundle ne gêne pas les clients actuels (testé : OpenSSL 3.5, curl, Python, Node 26, Go 1.24 à 1.27, Java 17 à 25 en PKCS12).
 - Migrer un service = passer son `Certificate` sur `vault-pq-issuer`. Seule la chaîne est alors signée en ML-DSA ; la clé de la feuille reste RSA/ECDSA.
+- **Pas avant cert-manager 1.22.** La 1.21 (Go 1.26) vérifie les signatures de la chaîne que Vault renvoie et ne connaît pas ML-DSA : toute demande échoue en `certificate chain is malformed or broken`, même avec une clé ECDSA, alors que l'émetteur s'affiche `Ready`.
 - Feuille ML-DSA : à partir de cert-manager 1.22, la feature gate `MLDSAPrivateKeys` s'active d'elle-même quand Renovate monte la version (`cert-manager.yaml`), et un `Certificate` peut demander `privateKey: {algorithm: MLDSA, size: 65}`. Le rôle `weebo-poc` de `pki_pq_int` accepte déjà ces CSR (`key_type = "any"`). Le serveur doit alors lui aussi savoir signer la poignée de main TLS en ML-DSA.
 - À ne migrer que si **tous** ses clients vérifient une chaîne ML-DSA. Aujourd'hui : OpenSSL ≥ 3.5 (curl, Python, Node 26) oui ; Go (cert-manager, ESO, Argo CD…), Java jusqu'à 25 et les navigateurs non.
 - Pas d'OCSP sur ces émetteurs : l'implémentation Go d'OpenBao ne gère pas ML-DSA.
