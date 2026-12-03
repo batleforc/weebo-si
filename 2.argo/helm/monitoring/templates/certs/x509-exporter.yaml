@@ -62,6 +62,10 @@ spec:
         hostPathsExporter:
           daemonSets:
             talos:
+              # The kubelet's type check runs in its own mount namespace,
+              # where /system/secrets does not exist; Talos' static pods mount
+              # the same paths with no type for that reason.
+              hostPathVolumeType: ""
               watchFiles:
                 - /system/secrets/kubernetes/kube-apiserver/apiserver.crt
                 - /system/secrets/kubernetes/kube-apiserver/ca.crt
