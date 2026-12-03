@@ -160,7 +160,8 @@ resource "vault_kv_secret_v2" "certificate" {
   name  = "cert-manager/config"
   data_json = jsonencode(
     {
-      fullcert_chain = vault_pki_secret_backend_intermediate_set_signed.intermediate.certificate
+      fullcert_chain    = vault_pki_secret_backend_intermediate_set_signed.intermediate.certificate
+      pq_fullcert_chain = vault_pki_secret_backend_intermediate_set_signed.pq_intermediate.certificate
     }
   )
 }

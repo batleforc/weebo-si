@@ -55,6 +55,8 @@ spec:
             # cert-manager/main-ca.crt: the weebo.poc chain, from OpenBao.
             - type: Opaque
               key: cert-ca
+            - type: Opaque
+              key: pq-ca
           # trust-manager's copies (openbao-tls, weebo.poc) repeat their source
           # in every namespace; the source is read once in cert-manager.
           excludeLabels:

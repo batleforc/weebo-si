@@ -22,6 +22,7 @@ configMapGenerator:
       - ./terra-map/auth-bootstrap.tf
       - ./terra-map/dex-bootstrap.tf
       - ./terra-map/pki.tf
+      - ./terra-map/pki-pq.tf
       - ./terra-map/auth-policy.tf
       - ./terra-map/monitoring.tf
       - ./terra-map/s3.tf

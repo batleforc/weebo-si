@@ -1,0 +1,24 @@
+# vault-issuer's post-quantum twin: same names, chain signed in ML-DSA
+# (pki_pq_int, 2.terra/vault/terra-map/pki-pq.tf). A Certificate moves here
+# only once every client of that service verifies ML-DSA signatures; browsers
+# do not yet.
+apiVersion: cert-manager.io/v1
+kind: ClusterIssuer
+metadata:
+  name: vault-pq-issuer
+  annotations:
+    argocd.argoproj.io/sync-wave: "2"
+spec:
+  vault:
+    path: pki_pq_int/sign/weebo-poc
+    server: https://openbao.vault:8200
+    caBundleSecretRef:
+      key: ca.crt
+      name: openbao-tls
+    auth:
+      kubernetes:
+        role: cert-manager
+        mountPath: /v1/auth/kubernetes
+        secretRef:
+          name: vault-issuer
+          key: token

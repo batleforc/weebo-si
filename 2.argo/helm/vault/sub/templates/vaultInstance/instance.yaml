@@ -145,10 +145,12 @@ spec:
           path "pki_int/*" { capabilities = ["read", "list"] }
           path "pki/*" { capabilities = ["read", "list"] }
       - name: allow_pki
-        rules: path "pki_int/*" { capabilities = ["create", "read", "update", "delete", "list"] }
+        rules: |
+          path "pki_int/*" { capabilities = ["create", "read", "update", "delete", "list"] }
+          path "pki_pq_int/*" { capabilities = ["create", "read", "update", "delete", "list"] }
       # What the terraform Job of 2.terra/vault manages, and nothing else in
       # OpenBao: policies, the roles of the kubernetes auth, the mv and
-      # pki_int mounts, the secrets under mv/ and the PKI. Laid down here and
+      # pki_int / pki_pq_int mounts, the secrets under mv/ and the PKIs. Laid down here and
       # not by terraform, so that the Job can log in on a new cluster. It
       # writes policies, so it is still the root of trust; what changes is
       # that its token lasts an hour and has a name in the audit log.
@@ -163,6 +165,8 @@ spec:
           path "mv/*" { capabilities = ["create", "read", "update", "patch", "delete", "list"] }
           path "pki_int/*" { capabilities = ["create", "read", "update", "delete", "list"] }
           path "pki/*" { capabilities = ["create", "read", "update", "list"] }
+          path "pki_pq_int/*" { capabilities = ["create", "read", "update", "delete", "list"] }
+          path "pki_pq/*" { capabilities = ["create", "read", "update", "list"] }
     auth:
       - type: kubernetes
         roles:
@@ -208,6 +212,27 @@ spec:
               allow_subdomains: true
               generate_lease: true
               ttl: 1m
+      # Post-quantum root (ML-DSA-87, FIPS 204), next to the RSA one above.
+      # Terraform signs its intermediate in pki_pq_int (2.terra/vault,
+      # pki-pq.tf), whose chain is in the weebo.poc Bundle before anything
+      # is issued from it. No OCSP: Go's implementation has no ML-DSA.
+      - path: pki_pq
+        type: pki
+        description: Weebo post-quantum PKI (ML-DSA)
+        config:
+          default_lease_ttl: 744h
+          max_lease_ttl: 87600h
+        configuration:
+          config:
+          - name: urls
+            issuing_certificates: https://openbao.vault:8200/v1/pki_pq/ca
+            crl_distribution_points: https://openbao.vault:8200/v1/pki_pq/crl
+          root/generate:
+            - name: internal
+              common_name: weebo.poc ML-DSA Root
+              key_type: mldsa
+              key_bits: 87
+              ttl: 87600h
   vaultEnvsConfig:
     - name: VAULT_LOG_LEVEL
       value: debug
