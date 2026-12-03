@@ -27,6 +27,15 @@ spec:
         # that goes away (each stopped or deleted workspace endpoint) left
         # its TLS Secret behind: 68 orphans in dev-ws-* on 2026-11-28.
         enableCertificateOwnerRef: true
+        # otel-node's annotation discovery, for dashboards/certificates.json.
+        # The 9402 suffix keeps the webhook/healthz ports out of the scrape.
+        podAnnotations:
+          io.opentelemetry.discovery.metrics.9402/enabled: "true"
+          io.opentelemetry.discovery.metrics.9402/scraper: prometheus_simple
+          io.opentelemetry.discovery.metrics.9402/config: |
+            collection_interval: "60s"
+            endpoint: "`endpoint`"
+            metrics_path: "/metrics"
         prometheus:
           enabled: false
           servicemonitor:

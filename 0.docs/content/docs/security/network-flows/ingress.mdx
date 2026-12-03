@@ -38,6 +38,9 @@ flowchart LR
   subgraph ns_kubelet_serving_cert_approver["kubelet-serving-cert-approver"]
     n_ns_kubelet_serving_cert_approver_dac844["tous les pods"]
   end
+  subgraph ns_monitoring["monitoring"]
+    n_ns_monitoring_1d4c40["tous les pods"]
+  end
   subgraph ns_netbird["netbird"]
     n_ns_netbird_b1fc84["tous les pods"]
   end
@@ -56,6 +59,7 @@ flowchart LR
   n_ns_eclipse_che_43d24e -->|"tous ports"| n_ns_traefik_d50a8d
   n_ns_kubelet_serving_cert_approver_dac844 -->|"TCP 6443"| n_entity_kube_apiserver_3b39a7
   n_ns_kubelet_serving_cert_approver_dac844 -->|"ANY 53"| n_ns_kube_system_9d0e37
+  n_ns_monitoring_1d4c40 -->|"TCP 9402"| n_ns_cert_manager_12e016
   n_ns_netbird_b1fc84 -->|"tous ports"| n_ns_traefik_d50a8d
   n_ns_traefik_907541 -->|"egress non restreint"| n_entity_open_f65d5d
   n_ns_workspaces_Che__dev_ws____a24264 -->|"tous ports"| n_ns_traefik_d50a8d

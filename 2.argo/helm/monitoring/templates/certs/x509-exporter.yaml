@@ -1,0 +1,96 @@
+{{- if .Values.certs.enabled -}}
+---
+# Expiry of every certificate in the cluster, for dashboards/certificates.json.
+# cert-manager's own metrics only cover its Certificates; this also reads what
+# it does not manage: webhook CAs and caBundles, the weebo.poc root and the
+# OpenBao intermediate (ca.crt of the vault-issuer Secrets), and the Talos PKI
+# on the node (apiserver, etcd, kubelet, kubeconfigs).
+#
+# The DaemonSet mounts /system/secrets read-only, keys included: otel-node's
+# hostMetrics preset already mounts the host root in this namespace, so it
+# opens nothing that was closed. The Talos API certificate lives in memory
+# only and is not covered.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: x509-certificate-exporter
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "3"
+  finalizers:
+  - resources-finalizer.argocd.argoproj.io
+spec:
+  project: {{ .Values.project }}
+  source:
+    chart: x509-certificate-exporter
+    repoURL: oci://quay.io/enix/charts/x509-certificate-exporter
+    targetRevision: {{ .Values.certs.version }}
+    helm:
+      releaseName: x509-certificate-exporter
+      valuesObject:
+        # No prometheus-operator here: these CRs would not render.
+        prometheusServiceMonitor:
+          create: false
+        prometheusRules:
+          create: false
+        podAnnotations:
+          io.opentelemetry.discovery.metrics.9793/enabled: "true"
+          io.opentelemetry.discovery.metrics.9793/scraper: prometheus_simple
+          io.opentelemetry.discovery.metrics.9793/config: |
+            collection_interval: "300s"
+            endpoint: "`endpoint`"
+            metrics_path: "/metrics"
+        secretsExporter:
+          secretTypes:
+            - type: kubernetes.io/tls
+              key: tls.crt
+            # The issuing CA: the OpenBao intermediate for vault-issuer.
+            - type: kubernetes.io/tls
+              key: ca.crt
+            - type: Opaque
+              key: ca.crt
+            # cert-manager/main-ca.crt: the weebo.poc chain, from OpenBao.
+            - type: Opaque
+              key: cert-ca
+          # trust-manager's copies (openbao-tls, weebo.poc) repeat their source
+          # in every namespace; the source is read once in cert-manager.
+          excludeLabels:
+            - trust.cert-manager.io/bundle
+        # Webhook, APIService and CRD caBundles.
+        cabundlesExporter:
+          enabled: true
+        hostPathsExporter:
+          daemonSets:
+            talos:
+              watchFiles:
+                - /system/secrets/kubernetes/kube-apiserver/apiserver.crt
+                - /system/secrets/kubernetes/kube-apiserver/ca.crt
+                - /system/secrets/kubernetes/kube-apiserver/aggregator-ca.crt
+                - /system/secrets/kubernetes/kube-apiserver/apiserver-kubelet-client.crt
+                - /system/secrets/kubernetes/kube-apiserver/etcd-client.crt
+                - /system/secrets/kubernetes/kube-apiserver/etcd-client-ca.crt
+                - /system/secrets/kubernetes/kube-apiserver/front-proxy-client.crt
+                - /system/secrets/etcd/ca.crt
+                - /system/secrets/etcd/server.crt
+                - /system/secrets/etcd/peer.crt
+                - /system/secrets/etcd/admin.crt
+                - /var/lib/kubelet/pki/kubelet-server-current.pem
+                - /var/lib/kubelet/pki/kubelet-client-current.pem
+              watchKubeconfFiles:
+                - /system/secrets/kubernetes/kube-controller-manager/kubeconfig
+                - /system/secrets/kubernetes/kube-scheduler/kubeconfig
+  destination:
+    server: 'https://kubernetes.default.svc'
+    namespace: '{{ .Release.Namespace }}'
+  syncPolicy:
+    automated:
+      selfHeal: true
+    syncOptions:
+    - ServerSideApply=true
+    retry:
+      limit: 5
+      backoff:
+        duration: 5s
+        factor: 2
+        maxDuration: 5m
+{{- end -}}

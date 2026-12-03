@@ -22,13 +22,16 @@ spec:
   isCA: true
   commonName: WeeboSI OpenBao CA
   secretName: openbao-ca
-  # Rotating it swaps ca.crt in every namespace at once, and the listener
-  # certificate is only re-signed at its own renewal: plan the two together.
+  # Renewed in place: same key and subject, so the listener certificate signed
+  # by the previous CA cert still verifies against the new one the Bundle hands
+  # out. A new key (cert-manager's default, Always) would cut OpenBao off from
+  # every client until its own renewal, up to a year later.
   duration: 87600h
   renewBefore: 720h
   privateKey:
     algorithm: ECDSA
     size: 256
+    rotationPolicy: Never
   subject:
     organizations:
       - WeeboSI

@@ -145,3 +145,13 @@ ciliumNetworkPolicies:
       ingress:
         - fromEndpoints:
             - {}
+        # otel-node's scrape of the controller's metrics (certificate expiry,
+        # readiness, renewal time) for dashboards/certificates.json.
+        - fromEndpoints:
+            - matchLabels:
+                k8s:io.kubernetes.pod.namespace: monitoring
+                app.kubernetes.io/instance: otel-node
+          toPorts:
+            - ports:
+                - port: "9402"
+                  protocol: TCP

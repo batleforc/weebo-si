@@ -255,6 +255,7 @@ project:
     sourceRepo:
       - https://open-telemetry.github.io/opentelemetry-helm-charts
       - https://github.com/batleforc/weebo-si-hardening
+      - oci://quay.io/enix/charts/x509-certificate-exporter
     includeBaseRepo: true
     dest:
       - server: "https://kubernetes.default.svc"

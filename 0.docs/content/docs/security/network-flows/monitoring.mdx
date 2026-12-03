@@ -60,6 +60,9 @@ flowchart LR
   subgraph ns_batlehub["batlehub"]
     n_ns_batlehub_62b5f7["tous les pods"]
   end
+  subgraph ns_cert_manager["cert-manager"]
+    n_ns_cert_manager_12e016["tous les pods"]
+  end
   subgraph ns_forgejo["forgejo"]
     n_ns_forgejo_90cc22["tous les pods"]
   end
@@ -80,6 +83,7 @@ flowchart LR
   n_ns_monitoring_f1b4f0 -->|"TCP 9500"| n_ns_longhorn_e4afa5
   n_ns_monitoring_1d4c40 -->|"TCP 9090, TCP 9187"| n_ns_auth_895bb8
   n_ns_monitoring_1d4c40 -->|"TCP 8080, TCP 9187"| n_ns_batlehub_62b5f7
+  n_ns_monitoring_1d4c40 -->|"TCP 9402"| n_ns_cert_manager_12e016
   n_ns_monitoring_1d4c40 -->|"TCP 9187"| n_ns_forgejo_90cc22
   n_ns_monitoring_1d4c40 -->|"TCP 8081"| n_ns_weebo_si_hardening_973fb2
   n_ns_netbird_45c447 ==>|"via Traefik : clickstack.weebo.poc"| n_ns_monitoring_adae0f

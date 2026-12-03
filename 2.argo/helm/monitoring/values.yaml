@@ -233,6 +233,12 @@ clickstack:
 
 # Shared ingestion plumbing: one Vault-held key, fanned out to every namespace
 # labelled with otel.ingestLabel, plus the Kubernetes-wide collectors.
+# x509-certificate-exporter (templates/certs), for dashboards/certificates.json.
+certs:
+  enabled: true
+  # renovate: datasource=docker depName=quay.io/enix/charts/x509-certificate-exporter
+  version: "4.2.4"
+
 otel:
   enabled: true
   # renovate: datasource=helm depName=opentelemetry-collector registryUrl=https://open-telemetry.github.io/opentelemetry-helm-charts
