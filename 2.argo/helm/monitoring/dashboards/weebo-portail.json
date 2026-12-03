@@ -1,0 +1,33 @@
+{
+  "name": "weebo-portail",
+  "tags": [],
+  "tiles": [
+    {
+      "id": "invalid-client",
+      "x": 0,
+      "y": 0,
+      "w": 6,
+      "h": 3,
+      "config": {
+        "name": "Self-service PRs refused, invalid_client (>0: the portal's Forgejo OAuth client is broken)",
+        "configType": "sql",
+        "connection": "Local ClickHouse",
+        "source": "Metrics",
+        "sqlTemplate": "SELECT toUInt64(sum(inc)) AS \"Total\"\nFROM (\n  SELECT\n    argMaxIf(Value, TimeUnix, $__timeFilter(TimeUnix)) AS last,\n    argMinIf(Value, TimeUnix, $__timeFilter(TimeUnix)) AS first,\n    minIf(TimeUnix, $__timeFilter(TimeUnix)) AS t0,\n    countIf($__timeFilter(TimeUnix)) AS n,\n    if(n = 0, 0, greatest(last - if(t0 = min(TimeUnix) AND t0 > (SELECT min(TimeUnix) FROM default.otel_metrics_sum WHERE MetricName = 'weebo_portal_selfservice_pull_requests_total') + INTERVAL 1 MINUTE, 0, first), 0)) AS inc\n  FROM default.otel_metrics_sum\n  WHERE MetricName = 'weebo_portal_selfservice_pull_requests_total' AND Attributes['outcome'] = 'invalid_client'\n  GROUP BY cityHash64(mapKeys(Attributes), mapValues(Attributes), ResourceAttributes['service.instance.id'])\n)",
+        "displayType": "number",
+        "numberFormat": {
+          "output": "number",
+          "mantissa": 0,
+          "thousandSeparated": true
+        },
+        "colorRules": [
+          {
+            "operator": "gt",
+            "value": 0,
+            "color": "chart-warning"
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -221,6 +221,15 @@ clickstack:
       message: "The operator removed objects from OpenBao."
       interval: 15m
       priority: 2
+    # dashboards/weebo-portail.json (weebo-portail RFC 0010 §10.1, warning):
+    # Forgejo refused the portal's OAuth2 client. Silent until the portal pod
+    # is scraped (its podAnnotations, chart >= 0.7.0).
+    - dashboard: weebo-portail
+      tile: invalid-client
+      name: "weebo-portail: Forgejo OAuth2 client refused"
+      message: "Forgejo answers invalid_client to the portal: its OAuth2 application was deleted or its secret changed. Every self-service request fails until it is recreated."
+      interval: 15m
+      priority: 3
 
 # Shared ingestion plumbing: one Vault-held key, fanned out to every namespace
 # labelled with otel.ingestLabel, plus the Kubernetes-wide collectors.

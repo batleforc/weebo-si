@@ -598,6 +598,14 @@ from HyperDX 2.32.
   hand (`kubectl create job --from=cronjob/…`) has no numeric suffix and is
   ignored.
 
+- `weebo-portail.json` — one verdict, for the alert of weebo-portail RFC 0010
+  §10.1: self-service pull requests that Forgejo refused with
+  `invalid_client` (`weebo_portal_selfservice_pull_requests_total`, same
+  counter arithmetic as `weebo-openbao.json`). The tile carries the ntfy
+  alert "weebo-portail: Forgejo OAuth2 client refused" (values.yaml). It
+  stays at 0 until the portal pod is scraped: `podAnnotations` of the
+  portal chart (>= 0.7.0) in `2.argo/helm/portal`, like weebo-openbao.
+
 ## Round trip: build it in the UI, then commit it
 
 There is no export button. Get the JSON from the API with the same credentials
