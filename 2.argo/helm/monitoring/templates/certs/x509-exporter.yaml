@@ -28,6 +28,9 @@ spec:
     helm:
       releaseName: x509-certificate-exporter
       valuesObject:
+        # The dashboard judges the time left against each certificate's own
+        # lifetime: vault-issuer's 30-day certificates sit at ~10 days by design.
+        exposeNotBeforeMetric: true
         # No prometheus-operator here: these CRs would not render.
         prometheusServiceMonitor:
           create: false
