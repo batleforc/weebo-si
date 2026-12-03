@@ -1,51 +1,10 @@
 {{- if .Values.vaultInstance.enabled -}}
-# OpenBao's listener certificate, from a CA of its own in this namespace.
-# Not from vault-issuer: OpenBao would sign its own certificate, and a cluster
-# rebuilt from scratch could never start it. Replaces the "Banzai Cloud
-# Generated Root CA" bank-vaults made up itself.
-apiVersion: cert-manager.io/v1
-kind: Issuer
-metadata:
-  name: openbao-selfsigned
-  namespace: {{ .Release.Namespace }}
-spec:
-  selfSigned: {}
----
-apiVersion: cert-manager.io/v1
-kind: Certificate
-metadata:
-  name: openbao-ca
-  namespace: {{ .Release.Namespace }}
-spec:
-  isCA: true
-  commonName: WeeboSI OpenBao CA
-  secretName: openbao-ca
-  # Every namespace trusts this CA through the openbao-tls copies: rotating it
-  # swaps ca.crt everywhere at once.
-  duration: 87600h
-  renewBefore: 720h
-  privateKey:
-    algorithm: ECDSA
-    size: 256
-  subject:
-    organizations:
-      - WeeboSI
-  issuerRef:
-    name: openbao-selfsigned
-    kind: Issuer
----
-apiVersion: cert-manager.io/v1
-kind: Issuer
-metadata:
-  name: openbao-ca
-  namespace: {{ .Release.Namespace }}
-spec:
-  ca:
-    secretName: openbao-ca
----
-# The name every consumer already reads (vault-issuer caBundleSecretRef, ESO
-# stores, webhook annotations): bank-vaults copies its ca.crt, alone, into each
-# namespace of caNamespaces.
+# OpenBao's listener certificate, from the openbao-ca ClusterIssuer
+# (2.argo/helm/ingress/sub, bundle/openbao-ca.yaml), not from vault-issuer:
+# OpenBao would sign its own certificate, and a cluster rebuilt from scratch
+# could never start it. Replaces the "Banzai Cloud Generated Root CA"
+# bank-vaults made up itself. The other namespaces get the CA from the
+# openbao-tls Bundle, under the same Secret name.
 apiVersion: cert-manager.io/v1
 kind: Certificate
 metadata:
@@ -80,5 +39,5 @@ spec:
       - WeeboSI
   issuerRef:
     name: openbao-ca
-    kind: Issuer
+    kind: ClusterIssuer
 {{- end }}

@@ -1,0 +1,67 @@
+# The CA behind OpenBao's listener certificate (2.argo/helm/vault/sub,
+# vaultInstance/tls.yaml). Separate from the weebo.poc PKI, which OpenBao
+# itself runs: a cluster rebuilt from scratch could not start OpenBao otherwise.
+#
+# Lives here rather than in the vault namespace because trust-manager only
+# reads sources from cert-manager's namespace, and bank-vaults cannot hand the
+# CA out itself: with enableCertificateOwnerRef the Secret already has a
+# controller (the Certificate), and the operator's copy aborts on it.
+apiVersion: cert-manager.io/v1
+kind: ClusterIssuer
+metadata:
+  name: openbao-selfsigned
+spec:
+  selfSigned: {}
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: openbao-ca
+  namespace: cert-manager
+spec:
+  isCA: true
+  commonName: WeeboSI OpenBao CA
+  secretName: openbao-ca
+  # Rotating it swaps ca.crt in every namespace at once, and the listener
+  # certificate is only re-signed at its own renewal: plan the two together.
+  duration: 87600h
+  renewBefore: 720h
+  privateKey:
+    algorithm: ECDSA
+    size: 256
+  subject:
+    organizations:
+      - WeeboSI
+  issuerRef:
+    name: openbao-selfsigned
+    kind: ClusterIssuer
+---
+apiVersion: cert-manager.io/v1
+kind: ClusterIssuer
+metadata:
+  name: openbao-ca
+spec:
+  ca:
+    secretName: openbao-ca
+---
+# Secret `openbao-tls`, key `ca.crt`, in every namespace: the name and key the
+# consumers already read (vault-issuer caBundleSecretRef, ESO stores, webhook
+# annotations). Not in vault, where `openbao-tls` is the listener certificate.
+apiVersion: trust.cert-manager.io/v1alpha1
+kind: Bundle
+metadata:
+  name: openbao-tls
+spec:
+  sources:
+    - secret:
+        name: openbao-ca
+        key: tls.crt
+  target:
+    secret:
+      key: ca.crt
+    namespaceSelector:
+      matchExpressions:
+        - key: kubernetes.io/metadata.name
+          operator: NotIn
+          values:
+            - vault

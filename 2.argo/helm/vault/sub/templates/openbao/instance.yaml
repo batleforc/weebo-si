@@ -12,8 +12,8 @@ metadata:
     argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
 spec:
   address: https://openbao.vault:8200
-  # openbao's serving cert is signed by the bank-vaults CA, which bank-vaults
-  # copies into every namespace (caNamespaces: "*"): read in the operator's
+  # openbao's serving cert is signed by the openbao-ca ClusterIssuer, whose CA
+  # the openbao-tls Bundle copies into every namespace: read in the operator's
   # own namespace, the only one its Role reads Secrets in.
   tls:
     caSecretRef:

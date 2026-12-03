@@ -28,6 +28,7 @@ spec:
           authorizedSecrets:
             - "weebo-poc"
             - "weebo.poc"
+            - "openbao-tls"
   destination:
     name: in-cluster
     namespace: cert-manager

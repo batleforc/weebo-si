@@ -21,7 +21,7 @@ spec:
       caProvider:
         type: Secret
         name: openbao-tls
-        # Replicated into every namespace by the Vault CR's caNamespaces: ["*"],
+        # Copied into every namespace by the openbao-tls Bundle (ingress/sub),
         # but a ClusterSecretStore has no ambient namespace so it must be pinned.
         namespace: vault
         key: ca.crt

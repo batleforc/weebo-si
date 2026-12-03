@@ -65,10 +65,9 @@ spec:
     - mountPath: /etc/ssl/certs
       name: etc-ssl-certs
 {{- end }}
-  # Support for distributing the generated CA certificate Secret to other namespaces.
-  # Define a list of namespaces or use ["*"] for all namespaces.
-  caNamespaces:
-    - "*"
+  # No caNamespaces: the openbao-tls Bundle (2.argo/helm/ingress/sub) hands
+  # the CA out. The operator's own copy aborts every reconcile on a Secret
+  # cert-manager already controls (enableCertificateOwnerRef).
   # Describe where you would like to store the Vault unseal keys and root token.
   unsealConfig:
     options:

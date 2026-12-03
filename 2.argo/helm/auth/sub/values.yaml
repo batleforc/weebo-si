@@ -121,8 +121,8 @@ foundation:
     # file -- which is what makes this workable at all, the operator chart
     # exposing podAnnotations/extraEnv but no extraVolumes.
     #
-    # bank-vaults replicates openbao-tls into every namespace
-    # (Vault CR `caNamespaces: ["*"]`), and this is the same Secret/key the
+    # The openbao-tls Bundle (trust-manager) copies the CA into every
+    # namespace as Secret openbao-tls, and this is the same Secret/key the
     # auth namespace's ESO SecretStore already verifies Vault with. A
     # configured-but-unreadable CA fails the reconcile; it never silently
     # falls back to the system roots.

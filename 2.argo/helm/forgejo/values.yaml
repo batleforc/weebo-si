@@ -525,7 +525,7 @@ operator:
   # authentik applications do. The operator logs in with its own
   # ServiceAccount, through the `forgejo-operator` role in
   # 2.terra/vault/terra-map/forgejo.tf. openbao's CA is not in the weebo.poc
-  # bundle, so it is named explicitly (openbao-tls, replicated by bank-vaults).
+  # bundle, so it is named explicitly (openbao-tls, copied by trust-manager).
   vault:
     enabled: true
     address: "https://openbao.vault:8200"

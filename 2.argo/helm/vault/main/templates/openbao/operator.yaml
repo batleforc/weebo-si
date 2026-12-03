@@ -9,7 +9,7 @@
 # Kubernetes rights (RFC 0007 §6.6): get/list/watch of its own kinds, their
 # status and finalizers, Events. No Secret through the ClusterRole: `get` by
 # name of `releaseSecrets` in its own namespace only -- openbao-tls, which
-# bank-vaults copies everywhere (caNamespaces: "*"), and later openbao-oidc.
+# the openbao-tls Bundle copies everywhere, and later openbao-oidc.
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
