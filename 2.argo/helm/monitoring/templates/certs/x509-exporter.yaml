@@ -6,10 +6,10 @@
 # OpenBao intermediate (ca.crt of the vault-issuer Secrets), and the Talos PKI
 # on the node (apiserver, etcd, kubelet, kubeconfigs).
 #
-# The DaemonSet mounts /system/secrets read-only, keys included: otel-node's
-# hostMetrics preset already mounts the host root in this namespace, so it
-# opens nothing that was closed. The Talos API certificate lives in memory
-# only and is not covered.
+# The talos DaemonSet can read the private keys next to the certificates it
+# watches (etcd CA, cluster CA, apiserver): read-only mounts, but root with
+# DAC_READ_SEARCH. It only serves /metrics inside the namespace. The Talos API
+# certificate lives in memory only and is not covered.
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
@@ -66,6 +66,19 @@ spec:
               # where /system/secrets does not exist; Talos' static pods mount
               # the same paths with no type for that reason.
               hostPathVolumeType: ""
+              # Each component owns its files, mode 0400 (apiserver 65534,
+              # etcd 60, controller-manager 65535, scheduler 65536): root
+              # without capabilities reads none of them.
+              securityContext:
+                runAsUser: 0
+                runAsGroup: 0
+                readOnlyRootFilesystem: true
+                allowPrivilegeEscalation: false
+                capabilities:
+                  drop:
+                    - ALL
+                  add:
+                    - DAC_READ_SEARCH
               watchFiles:
                 - /system/secrets/kubernetes/kube-apiserver/apiserver.crt
                 - /system/secrets/kubernetes/kube-apiserver/ca.crt
