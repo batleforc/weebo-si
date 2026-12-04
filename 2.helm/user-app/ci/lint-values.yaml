@@ -1,0 +1,7 @@
+# Values the operator renders per person; only for `helm lint` in CI.
+cheUser:
+  username: jdoe
+  email: jdoe@example.com
+  teamLabel: weebo
+  access:
+    teamLevel: baseline
