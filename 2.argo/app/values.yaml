@@ -475,6 +475,10 @@ project:
       # RFC 0008 §6.7: the Builds of the global bricks.
       - server: https://kubernetes.default.svc
         namespace: "catalog-platform"
+      # weebo-portail RFC 0009 §6.2 (workspaceUsage): the Role and RoleBinding
+      # catalog-operator-volumes, to read the Longhorn volumes there.
+      - server: https://kubernetes.default.svc
+        namespace: "longhorn"
     clusterResourceWhitelist:
       - group: ""
         kind: "Namespace"
