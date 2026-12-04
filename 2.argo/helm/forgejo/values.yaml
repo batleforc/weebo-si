@@ -419,6 +419,9 @@ operator:
       - name: weebo-si-hardening
       - name: dotfiles
       - name: monofolio-rs
+      # What the portal reads weebo-portail from (its tags and CHANGELOG.md,
+      # weebo-portail RFC 0017 phase 0), without a GitHub App.
+      - name: weebo-portail
       # weebo-batlehub's cargo git dependency (github.com/batleforc/batlehub
       # redirects there).
       - name: batlehub

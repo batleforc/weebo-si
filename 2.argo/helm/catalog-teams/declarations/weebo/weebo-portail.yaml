@@ -1,0 +1,21 @@
+# Seed of the declaration repository weebo/platform (values.yaml, teams.weebo):
+# copy this file at the root of that repository. weebo-portail RFC 0017
+# phase 0.
+#
+# The location is the Forgejo mirror of github.com/batleforc/weebo-portail
+# (2.argo/helm/forgejo, mirrors): its tags and CHANGELOG.md, without a
+# GitHub App; up to 8 h behind GitHub. The Application `weebo-portail`
+# deploys its chart, not this repository: it attaches by its label
+# catalog.weebo.io/component (2.argo/helm/portal/templates/weebo-portail.yaml).
+# Confirmed by weebo-portail's catalog-info.yaml (`owner: weebo`).
+apiVersion: catalog.weebo.io/v1alpha1
+kind: Component
+metadata:
+  name: weebo-portail
+  namespace: team-weebo
+spec:
+  locations:
+    - forge: forgejo
+      slug: batleforc-org/weebo-portail
+  visibility: Team
+  sharedWith: []

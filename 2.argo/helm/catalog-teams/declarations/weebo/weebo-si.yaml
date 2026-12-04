@@ -1,0 +1,21 @@
+# Seed of the declaration repository weebo/platform (values.yaml, teams.weebo):
+# copy this file at the root of that repository. weebo-portail RFC 0017
+# phase 0 (decision 7): weebo-si, the platform's administration component.
+#
+# Its location is git.batleforc.fr, the forge Argo CD reads it from, so its
+# Applications attach by their repoURL and their deployed commit compares
+# with the head of `develop` (decision 14). Copy it only once the forge
+# `batleforc` is on in 2.argo/helm/portal/values.yaml: before, the location
+# is not allowed and the project says so. Confirmed by weebo-si's own
+# catalog-info.yaml (`owner: weebo`).
+apiVersion: catalog.weebo.io/v1alpha1
+kind: Component
+metadata:
+  name: weebo-si
+  namespace: team-weebo
+spec:
+  locations:
+    - forge: batleforc
+      slug: batleforc/weebo-si
+  visibility: Team
+  sharedWith: []

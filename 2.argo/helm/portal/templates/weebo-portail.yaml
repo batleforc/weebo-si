@@ -11,6 +11,11 @@ kind: Application
 metadata:
   name: weebo-portail
   namespace: argocd
+  labels:
+    # weebo-portail RFC 0017 phase 0: this Application deploys the project
+    # team-weebo/weebo-portail (declarations/weebo/weebo-portail.yaml of
+    # 2.argo/helm/catalog-teams); its source is the chart, not the repository.
+    catalog.weebo.io/component: team-weebo.weebo-portail
   annotations:
     argocd.argoproj.io/sync-wave: "2"
   finalizers:

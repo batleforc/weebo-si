@@ -66,6 +66,23 @@ weeboPortail:
         baseUrl: https://git.weebo.poc
         allowedOwners: [batleforc-org, weebo-si-operator, batlehub]
         pollSeconds: 900
+      # weebo-portail RFC 0017 phase 0 (decision 14): git.batleforc.fr, the
+      # forge Argo CD reads weebo-si from, so the portal compares the commit
+      # each Application deployed with the head of `develop` (the GitHub
+      # mirror batleforc-org/weebo-si lags up to 8 h). Outside the cluster:
+      # `external: true` lets the operator out by FQDN on 443 (weebo-portail
+      # chart >= the release carrying RFC 0017 phase 0; an older chart drops
+      # the key and the egress, so the reads fail closed). Uncomment only once
+      # Vault holds mv/portal/forges/batleforc, property `FORGEJO_TOKEN`: a
+      # read-only token (`read:repository`) made by hand on git.batleforc.fr,
+      # which weebo-forgejo does not manage. Before that, the all-or-nothing
+      # Secret would also cut the `forgejo` token.
+      # - id: batleforc
+      #   kind: forgejo
+      #   baseUrl: https://git.batleforc.fr
+      #   external: true
+      #   allowedOwners: [batleforc]
+      #   pollSeconds: 900
       # - id: github
       #   kind: github
       #   baseUrl: https://github.com
