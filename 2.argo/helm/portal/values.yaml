@@ -121,11 +121,10 @@ weeboPortail:
       enabled: false
       dashboardUrl: "https://clickstack.weebo.poc/search?service={component}"
     # weebo-portail RFC 0010 §4.2 (decision 19): the branch-protection check
-    # on the Code tab (the `protected` of the default branch, read with the
-    # head commit, no call added). Off: it would turn existing projects
-    # « à faire » before their owners protect main.
-    checks:
-      branchProtection: false
+    # on the Code tab stays off (it would turn existing projects « à faire »
+    # before their owners protect main). Off is the chart's default; from
+    # chart 0.9.0 it is the plugin `plugins.branch-protection` (RFC 0020),
+    # and `operator.checks.*` is refused from 0.10.0, so it is not set here.
   # weebo-portail RFC 0010 phase 1: the Self-service tab. The chart renders,
   # once on: the ClusterRole catalog-selfservice-reader (get/list
   # selfserviceoffers) bound to catalog.publicReadersGroup, the Role
