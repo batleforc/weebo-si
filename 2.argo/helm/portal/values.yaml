@@ -16,8 +16,10 @@ chart:
   name: weebo-portail
   repoURL: oci://ghcr.io/batleforc/charts/weebo-portail
   # renovate: datasource=docker depName=ghcr.io/batleforc/charts/weebo-portail
-  # 0.4.0 is the first with `selfService.paths` (weebo-portail RFC 0012).
-  version: 0.4.0
+  # 0.8.0: deployments and changes (weebo-portail RFC 0017), operations links,
+  # runbook, contact and alerts (RFC 0018, 0019). 0.4.0 was the first with
+  # `selfService.paths` (RFC 0012): never go below it.
+  version: 0.8.0
 
 # The chart's values contract (its values.yaml), handed over as is. Only what
 # differs from its defaults, or what this wrapper must agree with, is here.
@@ -71,7 +73,7 @@ weeboPortail:
       # each Application deployed with the head of `develop` (the GitHub
       # mirror batleforc-org/weebo-si lags up to 8 h). Outside the cluster:
       # `external: true` lets the operator out by FQDN on 443 (weebo-portail
-      # chart >= the release carrying RFC 0017 phase 0; an older chart drops
+      # chart >= 0.8.0; an older chart drops
       # the key and the egress, so the reads fail closed). Uncomment only once
       # Vault holds mv/portal/forges/batleforc, property `FORGEJO_TOKEN`: a
       # read-only token (`read:repository`) made by hand on git.batleforc.fr,
@@ -132,11 +134,10 @@ weeboPortail:
     # project yet: turn on, then label a project's route.
     interfaces:
       enabled: false
-    # Phase 5: the Exploitation tab, a link to ClickStack per project (built,
-    # never called). Turn on with the monitoring brick.
+    # Phase 5: the Exploitation tab, the chart's links (ClickStack « Supervision »
+    # by default; built, never called). Turn on with the monitoring brick.
     operations:
       enabled: false
-      dashboardUrl: "https://clickstack.weebo.poc/search?service={component}"
     # weebo-portail RFC 0010 §4.2 (decision 19): the branch-protection check
     # on the Code tab stays off (it would turn existing projects « à faire »
     # before their owners protect main). Off is the chart's default; from
