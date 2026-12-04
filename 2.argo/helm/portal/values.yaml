@@ -16,10 +16,12 @@ chart:
   name: weebo-portail
   repoURL: oci://ghcr.io/batleforc/charts/weebo-portail
   # renovate: datasource=docker depName=ghcr.io/batleforc/charts/weebo-portail
-  # 0.8.0: deployments and changes (weebo-portail RFC 0017), operations links,
-  # runbook, contact and alerts (RFC 0018, 0019). 0.4.0 was the first with
-  # `selfService.paths` (RFC 0012): never go below it.
-  version: 0.8.0
+  # 0.8.1: plugins (weebo-portail RFC 0020) and the operator's read of the
+  # Resource CRD (0.8.0 lacked it: bricks carried no deployment). 0.8.0:
+  # deployments and changes (RFC 0017), operations links, runbook, contact
+  # and alerts (RFC 0018, 0019). 0.4.0 was the first with `selfService.paths`
+  # (RFC 0012): never go below it.
+  version: 0.8.1
 
 # The chart's values contract (its values.yaml), handed over as is. Only what
 # differs from its defaults, or what this wrapper must agree with, is here.
