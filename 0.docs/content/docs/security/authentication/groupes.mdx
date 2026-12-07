@@ -111,6 +111,9 @@ Chaque endroit du rendu (et de la configuration Pulumi d'Argo CD) qui nomme un g
 | `batleforc` | `batlehub` | `batlehub/BatleHubNamespaceClaim/go-batleforc` | `spec.group` |
 | `batleforc` | `batlehub` | `batlehub/BatleHubNamespaceClaim/go-batleforc-org` | `spec.group` |
 | `batleforc` | `forgejo` | `forgejo/Application/forgejo-app` | `spec.source.helm.valuesObject.gitea.oauth[0].groupTeamMap` |
+| `batleforc` | `portal` | `portal/Application/weebo-portail` | `spec.source.helm.valuesObject.operator.forges[1].allowedOwners[0]` |
+| `batleforc` | `portal` | `portal/Application/weebo-portail` | `spec.source.helm.valuesObject.operator.forges[1].id` |
+| `batleforc` | `portal` | `portal/ExternalSecret/catalog-operator-forges` | `spec.data[1].secretKey` |
 | `batleforc` | `che` | `eclipse-che/CheCluster/eclipse-che` | `spec.components.cheServer.extraProperties.CHE_SYSTEM_ADMIN_NAME` |
 | `batleforc` | `che` | `weebo-si-hardening/ForgejoNamespacePolicy/che-workspaces` | `spec.rules[0].allowedUsers[0]` |
 
