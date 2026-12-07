@@ -79,15 +79,17 @@ weeboPortail:
       # the key and the egress, so the reads fail closed). Its token: Vault
       # mv/portal/forges/batleforc, property `FORGEJO_TOKEN`, a read-only
       # token (`read:repository`) made by hand on git.batleforc.fr, which
-      # weebo-forgejo does not manage (in Vault since 2026-12-07). The Secret
-      # is all or nothing: deleting that Vault key also cuts the `forgejo`
-      # token, so comment this forge out first.
-      - id: batleforc
-        kind: forgejo
-        baseUrl: https://git.batleforc.fr
-        external: true
-        allowedOwners: [batleforc]
-        pollSeconds: 900
+      # weebo-forgejo does not manage. Commented out again on 2026-12-07: the
+      # key is NOT in the cluster's OpenBao (external-secrets: « Secret does
+      # not exist »), which blocked the whole `portal` sync. The Secret is
+      # all or nothing: uncomment only once `vault kv get -mount=mv
+      # portal/forges/batleforc` answers on openbao.vault.
+      # - id: batleforc
+      #   kind: forgejo
+      #   baseUrl: https://git.batleforc.fr
+      #   external: true
+      #   allowedOwners: [batleforc]
+      #   pollSeconds: 900
       # - id: github
       #   kind: github
       #   baseUrl: https://github.com
